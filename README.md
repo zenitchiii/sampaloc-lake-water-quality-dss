@@ -28,9 +28,19 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-The local prototype requires no Firebase credentials. Home shows the selected station’s measurements, a schematic map, the other stations, and four previous DO samples. History supports custom dates, a normal-range band, hover/touch/keyboard chart inspection, and an accessible data table. The demo toolbar can play, pause, step, or reset a simulated three-station monitoring cycle; each four-second update advances the sample timeline by twenty minutes and updates one station.
+The dashboard previews the included Firebase export by default. To enable live reads, copy `.env.example` to `.env.local`, set `FIREBASE_DATABASE_URL` to the Realtime Database origin (for the supplied device, `https://arduinoproject-7c8cf-default-rtdb.firebaseio.com`), and restart the development server. The app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record about every 15 seconds. It requires read access to that path. Keep firmware credentials out of the web configuration.
 
-Readings and station positions are illustrative. Prediction checks pair the demonstration rule (prior sample DO minus 0.9 mg/L) with a later sample at the same station; they are not fitted-model results. The scientific prediction target and evaluation remain pending. Excel export still displays a mocked-export message. Actual Firebase mapping, model validation, Google Maps integration, and real workbook export follow separately.
+Firebase overwrites one record and includes no measurement timestamps or station IDs. `SystemStatus` is the probe cycle stage. `An_Val0` through `An_Val3` contain pH, dissolved oxygen, TDS, and turbidity, respectively. The dashboard displays nonnegative TDS and turbidity values with units pending confirmation. History and spreadsheet export need timestamped station records, and prediction and regression need a fitted model.
+
+Set `DASHBOARD_DATA_SOURCE=demo` in `.env.local` to run the original simulated station dashboard. It includes playback, charts, date filters and illustrative model panels.
+
+## Firmware
+
+Open `firmware/nano/nano.ino` for the Arduino Nano and `firmware/ESP/ESP.ino` for the ESP32. The ESP32 sketch uses OneWire, DallasTemperature, NeoGPS, LiquidCrystal I2C, WiFiManager and Firebase Arduino Client Library for ESP8266 and ESP32. Copy `firmware/ESP/secrets.example.h` to `firmware/ESP/secrets.h`, set a Wi-Fi setup portal password, and enter the current device Firebase token. `secrets.h` is ignored by Git.
+
+On a standard 4 MB ESP32 Dev Module, select **Tools → Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)**. The firmware requires about 1.37 MB of program storage with ESP32 Arduino core 3.3.11.
+
+The ESP32 reads `/LSPU_WATER_QUALITY/Settings` and updates `/LSPU_WATER_QUALITY/Data`. The cleaned `firmware/firebase-export.json` contains one device's data and calibration settings. To remove legacy chart links from a deployed Firebase database, delete only `pHLink`, `DOLink`, `TDSLink`, `TurbidityLink` and `TemperatureLink` under that device's `Settings`.
 
 The interface uses concise labels, expandable model details, softly fading graphs with solid fills, and short staggered card entrances. Light/dark mode follows the system preference and interpolates the shared color palette over 450 ms, including chart colors. Dashboard navigation crossfades content using React ViewTransition when supported, without delaying navigation or restarting the old page’s cards. Bottom tile rows scroll automatically in a seamless loop and pause on hover or keyboard focus. Their animation does not restart on data updates. Reduced motion disables theme/reveal animations and uses manual scrolling with no duplicate items. History filter changes replay the graph reveal; station and playback updates keep cards in place.
 

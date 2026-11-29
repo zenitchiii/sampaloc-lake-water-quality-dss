@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, ViewTransition, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { PARAMETERS as P, PARAMETER_KEYS, STATIONS as ST, DEMO_TIME, advanceDemo, createDemoReadings, dateBounds, dateInput, demoTime, formatTime, formatValue as f, illustrativePrediction, predictionChecks, rangeStatus, readingsForStation, sampleAge, stationStatus, unit as u, type Parameter, type Reading } from "../lib/mock-data";
+import type { FirebaseResult } from "../lib/firebase-reading";
 import Chart from "./chart";
 import Rail from "./rail";
 import "../app/dashboard.css";
 
 type Page = "home" | "history" | "prediction" | "regression";
-type DashboardState = { station: number; selectStation: (value: number) => void; parameter: Parameter; selectParameter: (value: Parameter) => void; readings: Reading[]; now: number; soft: boolean; go: (page: Page) => void; notify: (message: string) => void };
+export type DashboardSource = { kind: "demo" | "firebase" } | { kind: "export"; result: FirebaseResult };
+type DeviceResult = FirebaseResult | { status: "loading" };
+type DashboardState = { source: DashboardSource; device: DeviceResult; station: number; selectStation: (value: number) => void; parameter: Parameter; selectParameter: (value: Parameter) => void; readings: Reading[]; now: number; soft: boolean; go: (page: Page) => void; notify: (message: string) => void };
 const State = createContext<DashboardState | null>(null);
 function useDashboard() { return useContext(State)!; }
 const href = (page: Page) => page === "home" ? "/dashboard" : `/dashboard/${page}`;
@@ -56,13 +59,14 @@ const navigation: { page: Page; label: string; icon: ReactNode }[] = [
   { page: "regression", label: "Regression", icon: <><circle cx="7" cy="16" r="1.5" /><circle cx="11" cy="12" r="1.5" /><circle cx="15" cy="13" r="1.5" /><circle cx="18" cy="7" r="1.5" /><path d="M4 19 20 5" /></> },
 ];
 
-export default function Dashboard({ children }: { children: ReactNode }) {
+export default function Dashboard({ children, source }: { children: ReactNode; source: DashboardSource }) {
   const router = useRouter(), pathname = usePathname();
   const [station, setStation] = useState(0), [updatedPath, setUpdatedPath] = useState<string | null>(null), [message, setMessage] = useState("");
   const soft = updatedPath === pathname;
   const [parameter, selectParameter] = useState<Parameter>("do");
   const [playing, setPlaying] = useState(false);
-  const [demo, setDemo] = useState<{ readings: Reading[]; step: number; receivedAt: number | null }>(() => ({ readings: createDemoReadings(), step: 0, receivedAt: null }));
+  const [demo, setDemo] = useState<{ readings: Reading[]; step: number; receivedAt: number | null }>(() => ({ readings: source.kind === "demo" ? createDemoReadings() : [], step: 0, receivedAt: null }));
+  const device = useDeviceReading(source);
   function stepDemo() {
     setUpdatedPath(pathname);
     setDemo((current) => ({ readings: advanceDemo(current.readings, current.step), step: current.step + 1, receivedAt: Date.now() }));
@@ -94,7 +98,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setMessage(""), 3600);
   }
-  return <State.Provider value={{ station, parameter, selectParameter, readings: demo.readings, now: demoTime(demo.readings), soft, selectStation: (value) => { setUpdatedPath(pathname); setStation(value); }, go, notify }}>
+  return <State.Provider value={{ source, device, station, parameter, selectParameter, readings: demo.readings, now: demoTime(demo.readings), soft, selectStation: (value) => { setUpdatedPath(pathname); setStation(value); }, go, notify }}>
     <div className="dashboard-page">
       <div className="panel"><header>
         <Link href="/" className="logo" aria-label="Sampaloc Lake — landing page"><i />Sampaloc Lake</Link>
@@ -104,16 +108,52 @@ export default function Dashboard({ children }: { children: ReactNode }) {
           </Link>)}
         </nav><Clock />
       </header>
-      <div className="demo-bar"><span className="demo-badge" title="Simulated readings · Firebase not connected · one station visit and 20 simulated minutes per step">Sample data</span>
+      {source.kind === "demo" ? <div className="demo-bar"><span className="demo-badge" title="Simulated readings · one station visit and 20 simulated minutes per step">Sample data</span>
         <div className="demo-actions"><button onClick={() => setPlaying(!playing)} aria-pressed={playing}>{playing ? "Pause" : "Play demo"}</button><button onClick={stepDemo} disabled={playing}>Next reading</button><button onClick={() => { setPlaying(false); setUpdatedPath(pathname); setDemo({ readings: createDemoReadings(), step: 0, receivedAt: null }); }}>Reset</button></div>
         <ReceiptAge receivedAt={demo.receivedAt} playing={playing} />
-      </div>
+      </div> : <div className="demo-bar"><span className="demo-badge">{source.kind === "firebase" ? "Firebase" : "Firebase export"}</span>
+        <span className="receipt-age" role="status">{deviceStatus[device.status]}</span>
+      </div>}
       <ViewTransition key={pathname} name="dashboard-content" share="dashboard-crossfade" enter="dashboard-crossfade" default="none">
         <main className={soft ? "soft" : undefined}>{children}</main>
       </ViewTransition></div>
       <div id="ts" role="status" className={message ? "on" : undefined}>{message}</div>
     </div>
   </State.Provider>;
+}
+
+const deviceStatus: Record<DeviceResult["status"], string> = {
+  loading: "Loading device record",
+  ready: "Latest stored record",
+  empty: "No device record",
+  invalid: "Unrecognized device record",
+  unavailable: "Firebase unavailable · retrying",
+};
+
+function useDeviceReading(source: DashboardSource): DeviceResult {
+  const [live, setLive] = useState<DeviceResult>({ status: "loading" });
+  useEffect(() => {
+    if (source.kind !== "firebase") return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const response = await fetch("/api/firebase/reading", { cache: "no-store", signal: controller.signal });
+        const next = await response.json() as FirebaseResult;
+        if (!controller.signal.aborted) setLive(next);
+      } catch {
+        if (!controller.signal.aborted) setLive({ status: "unavailable" });
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 15000);
+      }
+    }
+    void refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [source.kind]);
+  return source.kind === "export" ? source.result : live;
 }
 
 function ReceiptAge({ receivedAt, playing }: { receivedAt: number | null; playing: boolean }) {
@@ -128,6 +168,33 @@ function ReceiptAge({ receivedAt, playing }: { receivedAt: number | null; playin
 }
 
 export function HomeView() {
+  const { source, device } = useDashboard();
+  if (source.kind === "demo") return <DemoHomeView />;
+  const suffix = { do: " mg/L", ph: "", temp: " °C", tur: "", tds: "" };
+  return <>
+    <div className="page-intro"><h1>Overview</h1><span className="snapshot-time">Device LSPU_WATER_QUALITY</span></div>
+    <div className="g">
+      <Card>
+        <span className="lbl">Latest stored readings</span>
+        {device.status === "ready" ? <>
+          <div className="rows">{PARAMETER_KEYS.map((key) => {
+            const value = device.reading[key];
+            return <Row key={key} label={P[key].n} value={value === null ? "Unavailable" : value.toString() + suffix[key]} />;
+          })}</div>
+          <p className="muted-note">TDS and turbidity units are unconfirmed.</p>
+        </> : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+      </Card>
+      <Card index={1}>
+        <span className="lbl">Record details</span>
+        <Row label="Sample time" value="Unrecorded" />
+        <Row label="Sampling station" value="Unassigned" />
+        <p className="muted-note">The device reports one stored value per sensor. The sensors update on different schedules.</p>
+      </Card>
+    </div>
+  </>;
+}
+
+function DemoHomeView() {
   const { station, selectStation, readings, now, go } = useDashboard();
   const observations = readingsForStation(readings, station), latest = observations.at(-1)!;
   const s = ST[station], v = latest.values, status = stationStatus(v);
@@ -165,6 +232,11 @@ export function HomeView() {
 }
 
 export function HistoryView() {
+  const { source } = useDashboard();
+  return source.kind === "demo" ? <DemoHistoryView /> : <UnavailableView title="History" message="Firebase stores the latest device values. History needs timestamped records for each sampling station." />;
+}
+
+function DemoHistoryView() {
   const { station, parameter, selectParameter, readings, now, soft, notify } = useDashboard();
   const [range, setRange] = useState("30"), [start, setStart] = useState(dateInput(DEMO_TIME - 29 * 86400000)), [end, setEnd] = useState(dateInput(DEMO_TIME));
   const bounds = range === "custom" ? dateBounds(start, end) : dateBounds(dateInput(now - (Number(range) - 1) * 86400000), dateInput(now));
@@ -189,6 +261,11 @@ export function HistoryView() {
 }
 
 export function PredictionView() {
+  const { source } = useDashboard();
+  return source.kind === "demo" ? <DemoPredictionView /> : <UnavailableView title="DO prediction" message="A fitted model and a defined prediction target are required to estimate dissolved oxygen." />;
+}
+
+function DemoPredictionView() {
   const { station, readings, now, soft, go } = useDashboard();
   const marker = useRef<HTMLSpanElement>(null), observations = readingsForStation(readings, station), latest = observations.at(-1)!;
   const predicted = illustrativePrediction(latest), checks = predictionChecks(observations).slice(-3), values = observations.slice(-30).map((observation) => observation.values.do);
@@ -219,6 +296,15 @@ export function PredictionView() {
 }
 
 export function RegressionView() {
+  const { source } = useDashboard();
+  return source.kind === "demo" ? <DemoRegressionView /> : <UnavailableView title="Regression" message="Coefficients and validation metrics are pending a fitted model and evaluation results." />;
+}
+
+function UnavailableView({ title, message }: { title: string; message: string }) {
+  return <><div className="page-intro"><h1>{title}</h1></div><Card><p>{message}</p></Card></>;
+}
+
+function DemoRegressionView() {
   const { soft, go } = useDashboard();
   const [filled, setFilled] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setFilled(true), 600); return () => clearTimeout(timer); }, []);

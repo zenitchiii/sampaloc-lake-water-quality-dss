@@ -11,11 +11,11 @@ function ParameterStrip() {
   return <div className="track">{[false, true].map((copy) => <div key={String(copy)} aria-hidden={copy || undefined}>{ranges.map(([name, range]) => <div className="tile" key={name}><small>{name} · normal range</small><b>{range}</b></div>)}</div>)}</div>;
 }
 const questions = [
-  ["What does the site show?", "Station readings, trends, history and a demo DO estimate. Map positions are illustrative."],
-  ["Are the readings live?", "Sample data for now. Firebase integration comes later."],
+  ["What does the site show?", "The dashboard shows the latest stored sensor values. The device currently reports one record."],
+  ["Are the readings live?", "The dashboard labels its source. Firebase mode refreshes the latest stored device record. Firebase export mode shows a saved copy."],
   ["What do the range labels mean?", "They compare readings with provisional reference ranges. They do not establish safety."],
   ["How does DO prediction work?", "The planned regression uses temperature, pH, turbidity and TDS. The model and prediction target await the manuscript; current outputs are examples."],
-  ["Can I download the data?", "Excel export is currently a placeholder on the History page."],
+  ["Can I download the data?", "Excel export is pending timestamped records for each station."],
   ["Is this an official monitoring service?", "No. It is a student thesis project, and the information is supplementary only."],
 ];
 function Faq({ question, answer, index }: { question: string; answer: string; index: number }) {
@@ -72,16 +72,16 @@ export default function Landing() {
 <figure className="lake-photo rv"><div className="lake-photo-frame"><Image src="/images/sampaloc-lake.jpg" width={4416} height={1472} sizes="(max-width: 860px) 100vw, 1200px" alt="Panoramic view across Sampaloc Lake, with the waterfront and distant mountains" /><div className="photo-caption"><strong>Sampaloc Lake, San Pablo City.</strong></div></div><figcaption><a href="https://commons.wikimedia.org/wiki/File:Panorama_of_Sampalok_Lake,_San_Pablo_City,_Laguna.jpg" target="_blank" rel="noopener noreferrer">Photo: Ralff Nestor Nacor</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · Cropped to fit.</figcaption></figure>
 <section id="about"><span className="eyebrow">About</span><h2>One lake. Five parameters.<br />A clearer view.</h2>
 <div className="grid3">
-<div className="card rv"><div className="num">1</div><h3>Monitor</h3><p>Readings, sampling times and range status.</p></div>
-<div className="card rv" style={{ "--d": ".12s" } as CSSProperties}><div className="num">2</div><h3>Look back</h3><p>Filter station history by parameter and date.</p></div>
-<div className="card rv" style={{ "--d": ".24s" } as CSSProperties}><div className="num">3</div><h3>Interpret</h3><p>Explore a demo DO estimate and its inputs.</p></div></div>
+<div className="card rv"><div className="num">1</div><h3>Monitor</h3><p>View the latest values from five sensors.</p></div>
+<div className="card rv" style={{ "--d": ".12s" } as CSSProperties}><div className="num">2</div><h3>Look back</h3><p>Station history will be available once timestamped records are collected.</p></div>
+<div className="card rv" style={{ "--d": ".24s" } as CSSProperties}><div className="num">3</div><h3>Interpret</h3><p>Review the stored dissolved oxygen reading alongside the other measurements.</p></div></div>
 <div className="params" aria-label="Parameters measured"><span className="chip">Dissolved oxygen</span><span className="chip">Temperature</span><span className="chip">pH</span><span className="chip">Turbidity</span><span className="chip">TDS</span><span className="chip or">GPS location</span></div></section>
 <section id="system"><span className="eyebrow">How it connects</span><h2>From sensor to screen.</h2><ol className="system-flow">
-  <li className="rv"><span>01</span><h3>Floating sensor</h3><p>Collect timestamped readings.</p></li>
-  <li className="rv" style={{ "--d": ".1s" } as CSSProperties}><span>02</span><h3>Firebase</h3><p>Store station records.</p></li>
+  <li className="rv"><span>01</span><h3>Floating sensor</h3><p>Collect water-quality readings.</p></li>
+  <li className="rv" style={{ "--d": ".1s" } as CSSProperties}><span>02</span><h3>Firebase</h3><p>Store the latest values from the device.</p></li>
   <li className="rv" style={{ "--d": ".2s" } as CSSProperties}><span>03</span><h3>Dashboard</h3><p>Explore measurements.</p></li>
-  <li className="rv" style={{ "--d": ".3s" } as CSSProperties}><span>04</span><h3>DO estimate</h3><p>Apply the approved model.</p></li>
-</ol><p className="system-note">Planned flow · integrations pending.</p></section>
+  <li className="rv" style={{ "--d": ".3s" } as CSSProperties}><span>04</span><h3>DO estimate</h3><p>Pending a fitted model.</p></li>
+</ol></section>
 <section id="team" className="team-section"><div><h2>The team</h2><p className="lead">BS Computer Engineering<br />Laguna State Polytechnic University<br />Santa Cruz Main Campus</p><div className="researchers"><span className="lbl">Student researchers</span><ul><li className="rv">Jimenez, Kennizite D.</li><li className="rv" style={{ "--d": ".08s" } as CSSProperties}>Reyes, Nathaniel E.</li><li className="rv" style={{ "--d": ".16s" } as CSSProperties}>Santos, Kyron H.</li><li className="rv" style={{ "--d": ".24s" } as CSSProperties}>Silvestre, Jomari G.</li></ul></div></div><figure className="prototype-figure rv"><svg viewBox="0 0 420 250" role="img" aria-label="Concept illustration of a floating sensor platform, not a photograph of the actual prototype"><path d="M0 197Q35 187 70 197T140 197T210 197T280 197T350 197T420 197" stroke="var(--mu)" strokeWidth="2" fill="none" /><path d="M0 220Q35 210 70 220T140 220T210 220T280 220T350 220T420 220" stroke="var(--ln)" strokeWidth="2" fill="none" /><rect x="86" y="165" width="248" height="30" rx="15" fill="var(--or)" /><rect x="116" y="119" width="188" height="50" rx="12" fill="var(--card)" stroke="var(--mu)" strokeWidth="2" /><path d="M144 121V96H277V121M210 96V61M210 61Q235 63 242 81M210 48Q250 48 261 78" fill="none" stroke="var(--tx)" strokeWidth="3" strokeLinecap="round" /><rect x="170" y="135" width="80" height="14" rx="7" fill="var(--in)" /><path d="M145 195V232M275 195V232" stroke="var(--tx)" strokeWidth="3" /><circle cx="145" cy="232" r="5" fill="var(--or)" /><circle cx="275" cy="232" r="5" fill="var(--or)" /></svg><figcaption>Floating sensor concept</figcaption></figure></section>
 <section id="why"><div className="why"><div><span className="eyebrow">Why we built it</span><h2>Make each visit count.</h2></div>
 <div className="stack">

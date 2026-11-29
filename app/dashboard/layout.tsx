@@ -1,5 +1,14 @@
-import Dashboard from "../../components/dashboard";
+import Dashboard, { type DashboardSource } from "../../components/dashboard";
+import firebaseExport from "../../firmware/firebase-export.json";
+import { parseFirebaseReading } from "../../lib/firebase-reading";
+
+export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <Dashboard>{children}</Dashboard>;
+  const source: DashboardSource = process.env.DASHBOARD_DATA_SOURCE === "demo"
+    ? { kind: "demo" }
+    : process.env.FIREBASE_DATABASE_URL?.trim()
+      ? { kind: "firebase" }
+      : { kind: "export", result: parseFirebaseReading(firebaseExport.Data) };
+  return <Dashboard source={source}>{children}</Dashboard>;
 }

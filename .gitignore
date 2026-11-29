@@ -118,6 +118,7 @@ dist
 
 # Firebase cache directory
 .firebase/
+/firmware/ESP/secrets.h
 
 # TernJS port file
 .tern-port

@@ -277,4 +277,4 @@ Station structure and the definition of a monitoring session remain open in Obse
 
 Settle routes and shared navigation first. The Firebase and manuscript handoffs can remain pending while independent design decisions progress. Update this file as answers arrive; no separate planning map, glossary, or decision files are needed.
 
-The local Next.js implementation has been added. Browser/mobile visual testing, Firebase connection, rule validation, and model validation remain pending. Displayed measurements, forecasts, and scientific metrics are mock data.
+The app can now read `LSPU_WATER_QUALITY/Data` from Firebase Realtime Database and preview the supplied export offline. The ESP32 overwrites one record, without sample timestamps or station IDs. The status code records the active probe in the sampling cycle. Live history and Excel export need timestamped station records. Confirm the TDS and turbidity units before applying thresholds. Model details remain pending. The simulated station dashboard is available in demo mode.

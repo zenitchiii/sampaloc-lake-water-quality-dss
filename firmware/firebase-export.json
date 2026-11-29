@@ -1,0 +1,43 @@
+{
+  "Data": {
+    "An_Raw0": "847",
+    "An_Raw1": "496",
+    "An_Raw2": "0",
+    "An_Raw3": "3938",
+    "An_Raw4": "525",
+    "An_Val0": "7.02",
+    "An_Val1": "-4.42",
+    "An_Val2": "-23.00",
+    "An_Val3": "0.00",
+    "An_Val4": "86.00",
+    "DS18_TempC": "28.94",
+    "GPS_Lat_Cur": "0.000000000",
+    "GPS_Lon_Cur": "0.000000000",
+    "SystemStatus": "2"
+  },
+  "Settings": {
+    "An_HighCal00": 797,
+    "An_HighCal01": 918,
+    "An_HighCal10": 80,
+    "An_HighCal11": 1031,
+    "An_HighCal20": 395,
+    "An_HighCal21": 500,
+    "An_HighCal30": 2200,
+    "An_HighCal31": 10,
+    "An_HighCal40": 542,
+    "An_HighCal41": 100,
+    "An_LowCal00": 917,
+    "An_LowCal01": 400,
+    "An_LowCal10": 200,
+    "An_LowCal11": 606,
+    "An_LowCal20": 34,
+    "An_LowCal21": 22,
+    "An_LowCal30": 4050,
+    "An_LowCal31": 0,
+    "An_LowCal40": 420,
+    "An_LowCal41": 0,
+    "DS18_Offset_C": 0,
+    "RawOut": 0,
+    "TITLE": "TITLE"
+  }
+}
