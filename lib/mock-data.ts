@@ -78,7 +78,7 @@ export function dateBounds(start: string, end: string): [number, number] | null 
 }
 
 export const dateInput = (time: number) => new Date(time + 8 * 3600000).toISOString().slice(0, 10);
-export const formatTime = (time: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(time);
+export { formatShortTime as formatTime } from "./pht-time.ts";
 export function sampleAge(timestamp: number, now: number) {
   const minutes = Math.max(0, Math.floor((now - timestamp) / 60000));
   return minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min ago` : `${Math.floor(minutes / 1440)} days ago`;

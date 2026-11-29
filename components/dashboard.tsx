@@ -7,10 +7,17 @@ import { PARAMETERS as P, PARAMETER_KEYS, STATIONS as ST, DEMO_TIME, advanceDemo
 import type { FirebaseResult } from "../lib/firebase-reading";
 import Chart from "./chart";
 import Rail from "./rail";
+import ReadingStatus from "./reading-status";
+import StationHistory from "./station-history";
+import StationMap from "./station-map";
+import { useStationHistory } from "./use-station-history";
+import { LAKE_TEST_LOCATION, openStreetMapLink, type MapPreview } from "../lib/map-locations";
+import { CAPTURE_UNITS, stationLabel } from "../lib/station-history";
+import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
 import "../app/dashboard.css";
 
 type Page = "home" | "history" | "prediction" | "regression";
-export type DashboardSource = { kind: "demo" | "firebase" } | { kind: "export"; result: FirebaseResult };
+export type DashboardSource = { kind: "demo" } | { kind: "firebase"; gpsTracking: boolean } | { kind: "export"; result: FirebaseResult };
 type DeviceResult = FirebaseResult | { status: "loading" };
 type DashboardState = { source: DashboardSource; device: DeviceResult; station: number; selectStation: (value: number) => void; parameter: Parameter; selectParameter: (value: Parameter) => void; readings: Reading[]; now: number; soft: boolean; go: (page: Page) => void; notify: (message: string) => void };
 const State = createContext<DashboardState | null>(null);
@@ -42,7 +49,7 @@ function Clock() {
     const tick = () => {
       const now = new Date();
       const date = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", day: "2-digit", month: "short", year: "numeric" }).format(now);
-      const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(now);
+      const time = formatCaptureClock(now.getTime());
       setValue(`${date} | ${time}`);
     };
     tick();
@@ -111,9 +118,9 @@ export default function Dashboard({ children, source }: { children: ReactNode; s
       {source.kind === "demo" ? <div className="demo-bar"><span className="demo-badge" title="Simulated readings · one station visit and 20 simulated minutes per step">Sample data</span>
         <div className="demo-actions"><button onClick={() => setPlaying(!playing)} aria-pressed={playing}>{playing ? "Pause" : "Play demo"}</button><button onClick={stepDemo} disabled={playing}>Next reading</button><button onClick={() => { setPlaying(false); setUpdatedPath(pathname); setDemo({ readings: createDemoReadings(), step: 0, receivedAt: null }); }}>Reset</button></div>
         <ReceiptAge receivedAt={demo.receivedAt} playing={playing} />
-      </div> : <div className="demo-bar"><span className="demo-badge">{source.kind === "firebase" ? "Firebase" : "Firebase export"}</span>
+      </div> : source.kind === "export" ? <div className="demo-bar"><span className="demo-badge">Saved export</span>
         <span className="receipt-age" role="status">{deviceStatus[device.status]}</span>
-      </div>}
+      </div> : null}
       <ViewTransition key={pathname} name="dashboard-content" share="dashboard-crossfade" enter="dashboard-crossfade" default="none">
         <main className={soft ? "soft" : undefined}>{children}</main>
       </ViewTransition></div>
@@ -167,30 +174,38 @@ function ReceiptAge({ receivedAt, playing }: { receivedAt: number | null; playin
   return <span className="receipt-age" title="Playback adds a reading every 4 seconds">{receivedAt === null || now === null ? "Ready" : `Updated ${Math.max(0, Math.floor((now - receivedAt) / 1000))}s ago`}{playing ? "" : " · paused"}</span>;
 }
 
-export function HomeView() {
-  const { source, device } = useDashboard();
+export function HomeView({ preview }: { preview: MapPreview }) {
+  const { source, device, go } = useDashboard();
+  const live = source.kind === "firebase";
+  const gpsTracking = source.kind === "firebase" && source.gpsTracking;
+  const { page, failed } = useStationHistory("all", undefined, live);
   if (source.kind === "demo") return <DemoHomeView />;
-  const suffix = { do: " mg/L", ph: "", temp: " °C", tur: "", tds: "" };
+  const recent = page?.entries.slice(0, 8) ?? [];
   return <>
-    <div className="page-intro"><h1>Overview</h1><span className="snapshot-time">Device LSPU_WATER_QUALITY</span></div>
-    <div className="g">
+    <div className="page-intro"><h1>Overview</h1></div>
+    <div className="g overview-grid">
       <Card>
         <span className="lbl">Latest stored readings</span>
-        {device.status === "ready" ? <>
+        {device.status === "ready" ?
           <div className="rows">{PARAMETER_KEYS.map((key) => {
             const value = device.reading[key];
-            return <Row key={key} label={P[key].n} value={value === null ? "Unavailable" : value.toString() + suffix[key]} />;
+            return <Row key={key} label={key === "tds" ? "TDS (EC)" : P[key].n}
+              value={value === null ? "Unavailable" : value.toString() + CAPTURE_UNITS[key]}
+              detail={<ReadingStatus parameter={key} value={value} />} />;
           })}</div>
-          <p className="muted-note">TDS and turbidity units are unconfirmed.</p>
-        </> : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+          : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+        {live && <button className="btn" onClick={() => go("history")}>Open history</button>}
       </Card>
-      <Card index={1}>
-        <span className="lbl">Record details</span>
-        <Row label="Sample time" value="Unrecorded" />
-        <Row label="Sampling station" value="Unassigned" />
-        <p className="muted-note">The device reports one stored value per sensor. The sensors update on different schedules.</p>
-      </Card>
+      <StationMap key={JSON.stringify(preview)} gpsTracking={gpsTracking} preview={preview} overview={page} failed={failed} />
     </div>
+    {live && <section aria-labelledby="recent-captures">
+      <div className="section-heading"><h2 id="recent-captures">Recent captures</h2><span>Dissolved oxygen · PHT</span></div>
+      {recent.length > 0 ? <Rail label="Recent dissolved oxygen captures">{recent.map((entry) =>
+        <Tile key={entry.id} label={formatCaptureTime(entry.capturedAt)}
+          value={entry.reading.do === null ? "Unavailable" : `${entry.reading.do} mg/L`}
+          onClick={() => go("history")}>{gpsTracking && <small>{stationLabel(entry.stationId)}</small>}</Tile>
+      )}</Rail> : <p className="muted-note" role="status">{failed ? "Could not load recent captures. Retrying…" : page ? "Waiting for the first saved reading." : "Loading recent captures…"}</p>}
+    </section>}
   </>;
 }
 
@@ -215,7 +230,7 @@ function DemoHomeView() {
           const overdue = now - observation.timestamp > 60 * 60000;
           return <button key={item.id} className={`pin${station === index ? " sel" : ""}${overdue ? " not-visited" : ""}`} style={{ left: `${pins[index][0]}%`, top: `${pins[index][1]}%` }} onClick={() => selectStation(index)} aria-pressed={station === index} aria-label={`Station ${item.id}, DO ${f("do", observation.values.do)} mg/L, ${sampleAge(observation.timestamp, now)}`}><i /><span>Station {item.id}</span></button>;
         })}
-        <div className="map-details"><div><strong>Station 0{s.id} selected</strong></div><a href="https://www.google.com/maps/search/?api=1&query=Sampaloc+Lake+San+Pablo" target="_blank" rel="noopener noreferrer">Open lake map ↗</a></div>
+        <div className="map-details"><div><strong>Station 0{s.id} selected</strong></div><a href={openStreetMapLink(LAKE_TEST_LOCATION)} target="_blank" rel="noopener noreferrer">Open lake map ↗</a></div>
         <div className="map-legend"><span><i />Selected</span><span><i className="dashed" />No visit in 60 min</span></div>
       </div>
       <div className="col">{ST.map((item, index) => ({ item, index })).filter(({ index }) => index !== station).map(({ item, index }, order) => {
@@ -233,7 +248,9 @@ function DemoHomeView() {
 
 export function HistoryView() {
   const { source } = useDashboard();
-  return source.kind === "demo" ? <DemoHistoryView /> : <UnavailableView title="History" message="Firebase stores the latest device values. History needs timestamped records for each sampling station." />;
+  if (source.kind === "demo") return <DemoHistoryView />;
+  if (source.kind === "firebase") return <StationHistory gpsTracking={source.gpsTracking} />;
+  return <UnavailableView title="History" message="Connect Firebase to start saving readings." />;
 }
 
 function DemoHistoryView() {

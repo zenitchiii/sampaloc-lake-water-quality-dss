@@ -1,0 +1,25 @@
+.station-map-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--in);
+}
+
+.station-map-canvas {
+  width: 100%;
+  height: 340px;
+}
+
+.station-map-message {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  margin: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13px;
+}
+
+.station-map-message a { text-decoration: underline; }

@@ -1,0 +1,61 @@
+import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
+
+export const COLLECTION_INTERVAL_MS = 15_000;
+export const MAX_COLLECTION_GAP_MS = 45_000;
+export const STATION_DWELL_MS = 120_000;
+export const GPS_UNCHANGED_MS = 300_000;
+export const STATION_RADIUS_METERS = 30;
+
+export const CAPTURE_UNITS = { do: " mg/L", ph: "", temp: " °C", tur: " NTU", tds: " µS/cm" };
+
+export type GpsStatus = "missing" | "unverified" | "settling" | "assigned";
+export type Station = Coordinates & { id: number };
+export type HistoryEntry = {
+  id: number;
+  capturedAt: number;
+  gpsObservedAt: number | null;
+  stationId: number | null;
+  coordinates: Coordinates | null;
+  gpsStatus: GpsStatus;
+  reading: FirebaseReading;
+};
+export type StationFilter = "all" | "unassigned" | number;
+
+export function positiveId(value: string): number | null {
+  const id = Number(value);
+  return /^\d+$/.test(value) && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+export function parseStationFilter(value: string | null): StationFilter | null {
+  if (value === null || value === "all") return "all";
+  return value === "unassigned" ? value : positiveId(value);
+}
+export type StationOverview = {
+  stations: Station[];
+  collection: {
+    status: "waiting" | "collecting" | "interrupted";
+    lastPollAt: number | null;
+    gpsStatus: GpsStatus | null;
+    stationId: number | null;
+    coordinates: Coordinates | null;
+    gpsObservedAt: number | null;
+  };
+};
+export type HistoryPage = StationOverview & {
+  entries: HistoryEntry[];
+  nextCursor: number | null;
+};
+export type HistoryResponse = HistoryPage & { canDelete: boolean };
+
+export function distanceMeters(a: Coordinates, b: Coordinates) {
+  const radians = Math.PI / 180;
+  const lat = (b.latitude - a.latitude) * radians;
+  const lon = (b.longitude - a.longitude) * radians;
+  const sin = Math.sin(lat / 2) ** 2
+    + Math.cos(a.latitude * radians) * Math.cos(b.latitude * radians) * Math.sin(lon / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(Math.min(1, sin)));
+}
+
+export function stationLabel(id: number | null) {
+  return id === null ? "Unassigned" : "Station " + id;
+}

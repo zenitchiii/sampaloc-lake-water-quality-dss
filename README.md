@@ -30,7 +30,25 @@ npm.cmd run build
 
 The dashboard previews the included Firebase export by default. To enable live reads, copy `.env.example` to `.env.local`, set `FIREBASE_DATABASE_URL` to the Realtime Database origin (for the supplied device, `https://arduinoproject-7c8cf-default-rtdb.firebaseio.com`), and restart the development server. The app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record about every 15 seconds. It requires read access to that path. Keep firmware credentials out of the web configuration.
 
-Firebase overwrites one record and includes no measurement timestamps or station IDs. `SystemStatus` is the probe cycle stage. `An_Val0` through `An_Val3` contain pH, dissolved oxygen, TDS, and turbidity, respectively. The dashboard displays nonnegative TDS and turbidity values with units pending confirmation. History and spreadsheet export need timestamped station records, and prediction and regression need a fitted model.
+Firebase overwrites one record and includes no measurement timestamps or station IDs. `SystemStatus` is the probe cycle stage. `An_Val0` through `An_Val3` contain pH, dissolved oxygen, the TDS probe reading, and turbidity, respectively. The paper's calibration procedure specifies electrical conductivity (µS/cm) as the TDS probe's firmware output and NTU for turbidity. The paper calculates TDS in ppm separately during analysis. Prediction and regression need a fitted model.
+
+## Sensor history
+
+**Download Excel** in History exports all snapshots matching the station filter across every page. The workbook includes Philippine capture times, measurement units and blank cells for unavailable readings.
+
+With `FIREBASE_DATABASE_URL` configured, the Node server checks Firebase about every 15 seconds and records changes in the sensor values. Collection runs while the server is up, even with the browser closed. Overview shows recent dissolved oxygen captures in a scrolling row. History shows ten snapshots per page and graphs the selected parameter. The graph breaks at unavailable readings and when more than 45 seconds pass between saved captures.
+
+GPS station grouping is disabled by default. Set `GPS_STATION_TRACKING=1` and restart the server to collect coordinate changes and display location fields and station filters. When enabled, grouping uses a 30 m radius and two minutes of continuous observations. Coordinates unchanged for five minutes are flagged as unverified.
+
+The history is stored in a SQLite database under the ignored `.data` directory. Set `GPS_HISTORY_DIR` to a persistent writable directory when hosting the website. Run the site as a persistent Node process so it can collect between visits. The collector reads Firebase and writes its history to SQLite. Restart the server after changing its Firebase or storage configuration.
+
+For localhost testing with `npm.cmd run dev`, use **Delete** on a Sensor Snapshots row or **Delete all snapshots** on the first page of all readings. Bulk deletion removes saved SQLite snapshots through the latest capture shown when you confirm. Collection continues afterward.
+
+### Test GPS in the 3D station map
+
+Overview shows a reference map of Sampaloc Lake. With GPS tracking enabled, select **Device GPS** or a recorded station to plot its coordinates. The test point at `/dashboard?map=test` is display only.
+
+The map uses [OpenFreeMap](https://openfreemap.org/) and MapLibre GL JS. It starts tilted and shows 3D buildings where the basemap has building data. The browser needs internet access for the tiles and WebGL for rendering. The map loads without an account or API key.
 
 Set `DASHBOARD_DATA_SOURCE=demo` in `.env.local` to run the original simulated station dashboard. It includes playback, charts, date filters and illustrative model panels.
 

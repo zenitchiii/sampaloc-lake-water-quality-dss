@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PARAMETERS, PARAMETER_KEYS, STATIONS, DEMO_TIME, advanceDemo, createDemoReadings, dateBounds, demoTime, illustrativePrediction, nearestPoint, predictionChecks, rangeStatus, readingsForStation, series, stationStatus } from "../lib/mock-data.ts";
+import { readingStatus } from "../lib/reading-status.ts";
 
 test("range status uses inclusive raw boundaries and rejects missing or nonfinite measurements", () => {
   for (const key of PARAMETER_KEYS) {
@@ -11,6 +12,32 @@ test("range status uses inclusive raw boundaries and rejects missing or nonfinit
     assert.equal(rangeStatus(key, hi + .001), "Above Normal");
     for (const invalid of [null, NaN, Infinity]) assert.equal(rangeStatus(key, invalid), "Unavailable");
   }
+});
+
+test("stored reading badges use the study's cutoffs and preserve unclassified intervals", () => {
+  for (const key of PARAMETER_KEYS) {
+    const { lo, hi } = PARAMETERS[key];
+    assert.equal(readingStatus(key, lo), "Normal");
+    assert.equal(readingStatus(key, hi), "Normal");
+    for (const invalid of [null, NaN, Infinity]) assert.equal(readingStatus(key, invalid), null);
+  }
+
+  assert.equal(readingStatus("do", 4.99), "Low");
+  assert.equal(readingStatus("do", 10.162), "Above range");
+  assert.equal(readingStatus("temp", 21.99), "Low");
+  assert.equal(readingStatus("temp", 22), "Outside range");
+  assert.equal(readingStatus("temp", 24.99), "Outside range");
+  assert.equal(readingStatus("temp", 32.01), "Critical");
+  assert.equal(readingStatus("ph", 6.49), "Low");
+  assert.equal(readingStatus("ph", 8.51), "Critical");
+  assert.equal(readingStatus("tur", 0.99), "Low");
+  assert.equal(readingStatus("tur", 50.01), "Critical");
+  assert.equal(readingStatus("tds", 49.99), "Low");
+  assert.equal(readingStatus("tds", 800.01), "Outside range");
+  assert.equal(readingStatus("tds", 899.99), "Outside range");
+  assert.equal(readingStatus("tds", 900), "Critical");
+  assert.equal(readingStatus("tds", 1000), "Critical");
+  assert.equal(readingStatus("tds", 1000.01), "Outside range");
 });
 
 test("sample records preserve independent station measurement times and complete parameter snapshots", () => {

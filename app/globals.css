@@ -5,10 +5,19 @@
   font-display: swap;
   src: url('/fonts/outfit-latin.woff2') format('woff2');
 }
-html { scroll-behavior: smooth; scroll-padding-top: calc(90px + env(safe-area-inset-top, 0px)); }
-html, body { margin: 0; min-height: 100%; background: #d4d4d2; }
+html { color-scheme: only light; scroll-behavior: smooth; scroll-padding-top: calc(90px + env(safe-area-inset-top, 0px)); }
+html, body { margin: 0; min-height: 100%; background: #fff; }
 body { font-family: Outfit, system-ui, sans-serif; }
-@property --bg { syntax:"<color>"; inherits:true; initial-value:#d4d4d2; }
+:root {
+  --surface-shadow: 0 1px 3px rgb(0 0 0 / 7%), 0 6px 18px rgb(0 0 0 / 7%);
+  --surface-border: 1px solid #e8ded5;
+  --frame-shadow: 0 2px 8px rgb(64 30 10 / 8%), 0 14px 38px rgb(64 30 10 / 13%);
+  --warm-background:
+    radial-gradient(ellipse 820px 630px at top right, #ffd1ae, #ffeddf 48%, transparent 78%),
+    radial-gradient(ellipse 780px 560px at bottom left, #ffe4ce, transparent 77%),
+    linear-gradient(145deg, #fff 12%, #fffbf8 60%, #fff6ee);
+}
+@property --bg { syntax:"<color>"; inherits:true; initial-value:#fff; }
 @property --panel { syntax:"<color>"; inherits:true; initial-value:#ececeb; }
 @property --card { syntax:"<color>"; inherits:true; initial-value:#f9f9f8; }
 @property --in { syntax:"<color>"; inherits:true; initial-value:#e4e4e2; }
@@ -24,7 +33,6 @@ body { font-family: Outfit, system-ui, sans-serif; }
   transition:--bg .45s ease-in-out,--panel .45s ease-in-out,--card .45s ease-in-out,--in .45s ease-in-out,--tx .45s ease-in-out,--mu .45s ease-in-out,--ln .45s ease-in-out,--ort .45s ease-in-out,--orl .45s ease-in-out,--ink .45s ease-in-out,--onink .45s ease-in-out;
 }
 html,body { transition:background-color .45s ease-in-out; }
-@media (prefers-color-scheme: dark) { html, body { background: #0f0f0e; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (prefers-reduced-motion: reduce) { html,body,.landing-page,.dashboard-page { transition:none!important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

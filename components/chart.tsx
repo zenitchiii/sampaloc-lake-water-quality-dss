@@ -9,18 +9,21 @@ const EMPTY_VALUES: number[] = [];
 type ChartProps = {
   kind?: "history" | "scatter" | "lake";
   parameter?: Parameter;
-  values?: number[];
+  values?: (number | null)[];
   predictions?: number[];
   timestamps?: number[];
   animate?: boolean;
   revealKey?: string;
+  captured?: boolean;
+  pointsOnly?: boolean;
   label: string;
 };
 
 export default function Chart(props: ChartProps) {
   if (props.kind === "lake") return <LakeIllustration label={props.label} />;
   if (props.kind === "scatter") return <ScatterChart {...props} />;
-  return <InteractiveChart parameter={props.parameter} values={props.values ?? EMPTY_VALUES} timestamps={props.timestamps ?? EMPTY_VALUES} predictions={props.predictions} label={props.label} revealKey={props.revealKey} />;
+  return <InteractiveChart parameter={props.parameter} values={props.values ?? EMPTY_VALUES} timestamps={props.timestamps ?? EMPTY_VALUES}
+    predictions={props.predictions} label={props.label} revealKey={props.revealKey} captured={props.captured} pointsOnly={props.pointsOnly} />;
 }
 
 function ScatterChart({ label, animate = true }: ChartProps) {

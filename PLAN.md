@@ -130,7 +130,7 @@ For a Next.js build, the proposal is server-rendered landing content and narrowl
 
 Share only the boundaries the pages actually need: source-field interpretation, parameter definitions, timestamps, station selection, repeated cards, and model results. Start with labelled fixtures covering normal, outside-range, partial, stale, and empty data. Keep mock mode explicit; no silent mock fallback when live data fails.
 
-Google Maps satellite view remains the reference direction. A production Maps JavaScript integration needs an appropriate key and billing setup; website/API restrictions and an unavailable-map fallback belong in the plan. No map account, paid service, or host is being provisioned now. [Google Maps setup](https://developers.google.com/maps/documentation/javascript/get-api-key).
+The station map uses OpenFreeMap and MapLibre with a tilted street view and 3D buildings where present in the basemap. The dashboard plots GPS and saved station locations, and links from History open saved coordinates on the map. The browser loads the public basemap without an API key. An OpenStreetMap link is available if the interactive view cannot load. [OpenFreeMap quick start](https://openfreemap.org/quick_start/)
 
 ## Delivery sequence and gates
 
@@ -277,4 +277,4 @@ Station structure and the definition of a monitoring session remain open in Obse
 
 Settle routes and shared navigation first. The Firebase and manuscript handoffs can remain pending while independent design decisions progress. Update this file as answers arrive; no separate planning map, glossary, or decision files are needed.
 
-The app can now read `LSPU_WATER_QUALITY/Data` from Firebase Realtime Database and preview the supplied export offline. The ESP32 overwrites one record, without sample timestamps or station IDs. The status code records the active probe in the sampling cycle. Live history and Excel export need timestamped station records. Confirm the TDS and turbidity units before applying thresholds. Model details remain pending. The simulated station dashboard is available in demo mode.
+The app reads `LSPU_WATER_QUALITY/Data` from Firebase Realtime Database and can preview the supplied export offline. The ESP32 overwrites one record, without sample timestamps or station IDs. The status code records the active probe. The website collector keeps timestamped snapshots in SQLite and groups them by GPS dwell and distance. Captures without a usable station stay unassigned. The GPS observation time records when the website saw the coordinates. Excel export and model details remain pending. Confirm the TDS and turbidity units before applying thresholds. The simulated station dashboard is available in demo mode.
