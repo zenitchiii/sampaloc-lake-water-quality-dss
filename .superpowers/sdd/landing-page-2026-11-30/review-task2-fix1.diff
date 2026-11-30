@@ -1,0 +1,146 @@
+﻿# Review package: task2-fix1
+# Base: 3d3f14c
+# Head: HEAD
+
+## Commits
+e79b435 fix: address Task 2 review findings
+
+## Diff stat
+ app/landing.css                        |  1 +
+ components/landing/ParametersTable.tsx | 12 ++----------
+ lib/landing-content.ts                 |  8 ++++++++
+ tests/landing-sections.test.ts         | 17 +++++++++++++++++
+ 4 files changed, 28 insertions(+), 10 deletions(-)
+
+## Full diff
+diff --git a/app/landing.css b/app/landing.css
+index 21dc9b2..0f0f8e1 100644
+--- a/app/landing.css
++++ b/app/landing.css
+@@ -88,11 +88,12 @@
+ .landing-page .parameters-scroll table{width:100%;min-width:520px;border-collapse:collapse;font-size:14px}
+ .landing-page .parameters-scroll th,.landing-page .parameters-scroll td{padding:10px 12px;border-bottom:1px solid #ecdfd5;text-align:left;white-space:nowrap}
+ .landing-page .parameters-scroll th{color:#5f5b57;font-weight:500;letter-spacing:-.02em}
+ .landing-page .note{color:#5f5b57;font-size:13px;margin:12px 0 0;line-height:1.6}
+ .landing-page .researchers li img{width:44px;height:44px;border-radius:50%}
+ .landing-page .q summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;padding:12px 16px;font-size:clamp(16px,2vw,18px);font-weight:500;letter-spacing:-.02em}
+ .landing-page .q summary::-webkit-details-marker{display:none}
+ .landing-page .q summary::after{content:'+';display:inline-flex;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:50%;background:#fde4d3;color:#111}
+ .landing-page details[open].q summary::after{content:'ÔÇô'}
+ .landing-page .q summary:focus-visible{outline:2px solid #ff7a2f;outline-offset:-3px}
++.landing-page .q p{padding:0 16px 16px;color:var(--mu)}
+ .landing-page .band .btn{background:#ff7a2f;color:#111}
+diff --git a/components/landing/ParametersTable.tsx b/components/landing/ParametersTable.tsx
+index 017347a..9f3e950 100644
+--- a/components/landing/ParametersTable.tsx
++++ b/components/landing/ParametersTable.tsx
+@@ -1,35 +1,27 @@
+-import { limitations } from "../../lib/landing-content";
+-
+-const rows = [
+-  ["Dissolved oxygen", "mg/L", "Probe", "5.0ÔÇô9.0"],
+-  ["Temperature", "┬░C", "Probe", "25ÔÇô32"],
+-  ["pH", "ÔÇö", "Probe", "6.5ÔÇô8.5"],
+-  ["Turbidity", "NTU", "Sensor", "1ÔÇô50"],
+-  ["TDS", "┬ÁS/cm", "Sensor", "50ÔÇô800"],
+-] as const;
++import { limitations, parameters } from "../../lib/landing-content";
+ 
+ export default function ParametersTable() {
+   return (
+     <div className="card parameters-card rv">
+       <div className="parameters-scroll">
+         <table>
+           <thead>
+             <tr>
+               <th scope="col">Parameter</th>
+               <th scope="col">Unit</th>
+               <th scope="col">Sensor</th>
+               <th scope="col">Guideline</th>
+             </tr>
+           </thead>
+           <tbody>
+-            {rows.map(([parameter, unit, sensor, guideline]) => (
++            {parameters.map(({ parameter, unit, sensor, guideline }) => (
+               <tr key={parameter}>
+                 <td>{parameter}</td>
+                 <td>{unit}</td>
+                 <td>{sensor}</td>
+                 <td>{guideline}</td>
+               </tr>
+             ))}
+           </tbody>
+         </table>
+       </div>
+diff --git a/lib/landing-content.ts b/lib/landing-content.ts
+index 3477b81..56f3df1 100644
+--- a/lib/landing-content.ts
++++ b/lib/landing-content.ts
+@@ -24,20 +24,28 @@ export const hero = {
+   ],
+ };
+ 
+ export const facts = [
+   { title: "Study site", text: "Sampaloc Lake, San Pablo City" },
+   { title: "Parameters", text: "Five water-quality sensors" },
+   { title: "Platform", text: "Patriarca et al., 2026 prototype" },
+   { title: "Analysis", text: "Multiple linear regression" },
+ ];
+ 
++export const parameters = [
++  { parameter: "Dissolved oxygen", unit: "mg/L", sensor: "Probe", guideline: "5.0ÔÇô9.0" },
++  { parameter: "Temperature", unit: "┬░C", sensor: "Probe", guideline: "25ÔÇô32" },
++  { parameter: "pH", unit: "ÔÇö", sensor: "Probe", guideline: "6.5ÔÇô8.5" },
++  { parameter: "Turbidity", unit: "NTU", sensor: "Sensor", guideline: "1ÔÇô50" },
++  { parameter: "TDS", unit: "┬ÁS/cm", sensor: "Sensor", guideline: "50ÔÇô800" },
++];
++
+ export const photo = {
+   src: "/images/sampaloc-lake.jpg",
+   alt: "Sampaloc Lake, San Pablo City, seen from the shoreline",
+   title: "Sampaloc Lake, San Pablo City.",
+   credit: ["Photo: Ralff Nestor Nacor", "CC BY-SA 4.0", "Cropped to fit."],
+   photoHref: "https://commons.wikimedia.org/wiki/File:Panorama_of_Sampalok_Lake,_San_Pablo_City,_Laguna.jpg",
+   licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
+ };
+ 
+ export const background = [
+diff --git a/tests/landing-sections.test.ts b/tests/landing-sections.test.ts
+index dff153a..22a7428 100644
+--- a/tests/landing-sections.test.ts
++++ b/tests/landing-sections.test.ts
+@@ -1,17 +1,34 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+ import { readFileSync } from "node:fs";
++import { parameters } from "../lib/landing-content.ts";
+ 
+ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+ 
+ test("FAQs use native details/summary so keyboard toggling works", () => {
+   const source = read("../components/landing/Faq.tsx");
+   assert.match(source, /<details/);
+   assert.match(source, /<summary/);
+   assert.ok(!source.includes("useState"), "FAQ must not require JS state");
+ });
+ 
+ test("parameters table scrolls horizontally inside its card", () => {
+   const css = read("../app/landing.css");
+   assert.match(css, /\.parameters-scroll\{[^}]*overflow-x:\s*auto/);
+ });
++
++test("open FAQ answers are indented like their summaries", () => {
++  const css = read("../app/landing.css");
++  assert.match(css, /\.landing-page \.q p\{padding:0 16px 16px/);
++});
++
++test("parameter rows live in the shared copy file", () => {
++  assert.deepEqual(parameters, [
++    { parameter: "Dissolved oxygen", unit: "mg/L", sensor: "Probe", guideline: "5.0ÔÇô9.0" },
++    { parameter: "Temperature", unit: "┬░C", sensor: "Probe", guideline: "25ÔÇô32" },
++    { parameter: "pH", unit: "ÔÇö", sensor: "Probe", guideline: "6.5ÔÇô8.5" },
++    { parameter: "Turbidity", unit: "NTU", sensor: "Sensor", guideline: "1ÔÇô50" },
++    { parameter: "TDS", unit: "┬ÁS/cm", sensor: "Sensor", guideline: "50ÔÇô800" },
++  ]);
++  assert.ok(!read("../components/landing/ParametersTable.tsx").includes("Dissolved oxygen"), "table rows must come from landing-content");
++});

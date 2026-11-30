@@ -1,0 +1,238 @@
+﻿# Review package: task3
+# Base: e79b435
+# Head: HEAD
+
+## Commits
+65f4e53 feat: add landing nav, hero, and lazy map
+
+## Diff stat
+ app/landing.css                |   5 ++
+ components/landing/Hero.tsx    |  27 ++++++++++
+ components/landing/LakeMap.tsx |  16 ++++++
+ components/landing/Nav.tsx     | 113 +++++++++++++++++++++++++++++++++++++++++
+ tests/landing-shell.test.ts    |  22 ++++++++
+ 5 files changed, 183 insertions(+)
+
+## Full diff
+diff --git a/app/landing.css b/app/landing.css
+index 0f0f8e1..3eb5e84 100644
+--- a/app/landing.css
++++ b/app/landing.css
+@@ -90,10 +90,15 @@
+ .landing-page .parameters-scroll th{color:#5f5b57;font-weight:500;letter-spacing:-.02em}
+ .landing-page .note{color:#5f5b57;font-size:13px;margin:12px 0 0;line-height:1.6}
+ .landing-page .researchers li img{width:44px;height:44px;border-radius:50%}
+ .landing-page .q summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;padding:12px 16px;font-size:clamp(16px,2vw,18px);font-weight:500;letter-spacing:-.02em}
+ .landing-page .q summary::-webkit-details-marker{display:none}
+ .landing-page .q summary::after{content:'+';display:inline-flex;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:50%;background:#fde4d3;color:#111}
+ .landing-page details[open].q summary::after{content:'ÔÇô'}
+ .landing-page .q summary:focus-visible{outline:2px solid #ff7a2f;outline-offset:-3px}
+ .landing-page .q p{padding:0 16px 16px;color:var(--mu)}
+ .landing-page .band .btn{background:#ff7a2f;color:#111}
++
++/* Lazy map card and nav shell. */
++.landing-page .landing-map-card{aspect-ratio:4/3;border:1px solid #ecdfd5;border-radius:24px;background:#fff;overflow:hidden}
++.landing-page .landing-map-card .station-map-view,
++.landing-page .landing-map-card .station-map-canvas{height:100%;min-height:0;aspect-ratio:auto;border:0;box-shadow:none;border-radius:0}
+diff --git a/components/landing/Hero.tsx b/components/landing/Hero.tsx
+new file mode 100644
+index 0000000..9d5dcf1
+--- /dev/null
++++ b/components/landing/Hero.tsx
+@@ -0,0 +1,27 @@
++import Link from "next/link";
++import { hero } from "../../lib/landing-content";
++import LakeMap from "./LakeMap";
++
++export default function Hero() {
++  return (
++    <div className="hero">
++      <div>
++        <span className="eyebrow">{hero.eyebrow}</span>
++        <h1>
++          {hero.before} <em>{hero.highlight}</em> {hero.after}
++        </h1>
++        <p className="lead">{hero.subtext}</p>
++        <div className="cta">
++          {hero.buttons.map(({ label, href }, index) => (
++            <Link className={index === 0 ? "btn" : "btn alt"} href={href} key={label}>
++              {label}
++            </Link>
++          ))}
++        </div>
++      </div>
++      <div className="landing-map">
++        <LakeMap />
++      </div>
++    </div>
++  );
++}
+diff --git a/components/landing/LakeMap.tsx b/components/landing/LakeMap.tsx
+new file mode 100644
+index 0000000..d77c764
+--- /dev/null
++++ b/components/landing/LakeMap.tsx
+@@ -0,0 +1,16 @@
++"use client";
++
++import dynamic from "next/dynamic";
++
++const Map = dynamic(() => import("../openfree-map"), {
++  ssr: false,
++  loading: () => <p>Loading mapÔÇª</p>,
++});
++
++export default function LakeMap() {
++  return (
++    <div className="landing-map-card" aria-label="Map of Sampaloc Lake">
++      <Map coordinates={null} label="Sampaloc Lake" initialZoom={14.8} />
++    </div>
++  );
++}
+diff --git a/components/landing/Nav.tsx b/components/landing/Nav.tsx
+new file mode 100644
+index 0000000..cfa8c1f
+--- /dev/null
++++ b/components/landing/Nav.tsx
+@@ -0,0 +1,113 @@
++"use client";
++
++import Link from "next/link";
++import { useEffect, useRef, useState, type CSSProperties } from "react";
++import { nav } from "../../lib/landing-content";
++
++export default function Nav() {
++  const [menuOpen, setMenuOpen] = useState(false);
++  const menuButton = useRef<HTMLButtonElement>(null);
++  const drawer = useRef<HTMLElement>(null);
++
++  useEffect(() => {
++    if (!menuOpen) return;
++    const previousOverflow = document.documentElement.style.overflow;
++    document.documentElement.style.overflow = "hidden";
++    const background = document.querySelectorAll<HTMLElement>(".landing-page main, .landing-page footer");
++    const wasInert = Array.from(background, (element) => element.inert);
++    background.forEach((element) => {
++      element.inert = true;
++    });
++    drawer.current?.querySelector<HTMLButtonElement>("button")?.focus();
++
++    const onKey = (event: KeyboardEvent) => {
++      if (event.key === "Escape") {
++        setMenuOpen(false);
++        return;
++      }
++      if (event.key !== "Tab") return;
++      const controls = drawer.current?.querySelectorAll<HTMLElement>("button, a[href]");
++      if (!controls?.length) return;
++      const first = controls[0];
++      const last = controls[controls.length - 1];
++      if (event.shiftKey && document.activeElement === first) {
++        event.preventDefault();
++        last.focus();
++      } else if (!event.shiftKey && document.activeElement === last) {
++        event.preventDefault();
++        first.focus();
++      }
++    };
++    const media = matchMedia("(min-width: 861px)");
++    const closeOnDesktop = () => {
++      if (media.matches) setMenuOpen(false);
++    };
++    document.addEventListener("keydown", onKey);
++    media.addEventListener("change", closeOnDesktop);
++    return () => {
++      document.documentElement.style.overflow = previousOverflow;
++      background.forEach((element, index) => {
++        element.inert = wasInert[index];
++      });
++      document.removeEventListener("keydown", onKey);
++      media.removeEventListener("change", closeOnDesktop);
++      menuButton.current?.focus({ preventScroll: true });
++    };
++  }, [menuOpen]);
++
++  return (
++    <>
++      <div className="wrap" inert={menuOpen}>
++        <header className="top">
++          <Link className="logo" href="#top" aria-label={`${nav.brand}, back to top`}>
++            <i aria-hidden="true" />
++            <span className="lt">{nav.brand}</span>
++          </Link>
++          <nav aria-label="Sections">
++            {nav.links.map(({ label, href }) => (
++              <a href={href} key={href}>{label}</a>
++            ))}
++          </nav>
++          <Link className="btn tb" href={nav.dashboardHref}>{nav.dashboard}</Link>
++          <button
++            className="mb"
++            id="mb"
++            ref={menuButton}
++            onClick={() => setMenuOpen(true)}
++            aria-label="Open menu"
++            aria-expanded={menuOpen}
++            aria-controls="sb"
++          >
++            <span /><span /><span />
++          </button>
++        </header>
++      </div>
++      <div className="bd" id="bd" onClick={() => setMenuOpen(false)} aria-hidden="true" />
++      <aside
++        className="sb"
++        id="sb"
++        ref={drawer}
++        role="dialog"
++        aria-modal={menuOpen || undefined}
++        aria-label="Site menu"
++        onClick={(event) => {
++          if ((event.target as HTMLElement).closest("a[href]")) setMenuOpen(false);
++        }}
++      >
++        <div className="sh">
++          <span className="logo"><i aria-hidden="true" />{nav.brand}</span>
++          <button className="cl" id="cl" onClick={() => setMenuOpen(false)} aria-label="Close menu">
++            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
++              <path d="M5 5l14 14M19 5L5 19" />
++            </svg>
++          </button>
++        </div>
++        <nav aria-label="Menu">
++          {nav.links.map(({ label, href }, index) => (
++            <a href={href} key={href} style={{ "--i": String(index) } as CSSProperties}>{label}</a>
++          ))}
++        </nav>
++      </aside>
++    </>
++  );
++}
+diff --git a/tests/landing-shell.test.ts b/tests/landing-shell.test.ts
+new file mode 100644
+index 0000000..48670e3
+--- /dev/null
++++ b/tests/landing-shell.test.ts
+@@ -0,0 +1,22 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
++
++test("map is dynamically imported with SSR disabled", () => {
++  const source = read("../components/landing/LakeMap.tsx");
++  assert.match(source, /next\/dynamic/);
++  assert.match(source, /ssr:\s*false/);
++});
++
++test("mobile menu closes on link click and Escape", () => {
++  const source = read("../components/landing/Nav.tsx");
++  assert.match(source, /closest\(["']a\[href\]["']\)/);
++  assert.match(source, /Escape/);
++});
++
++test("nav hides the desktop dashboard button on mobile", () => {
++  const css = read("../app/landing.css");
++  assert.match(css, /@media\s*\(max-width:\s*860px\)/);
++});
