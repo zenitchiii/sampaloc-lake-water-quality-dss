@@ -79,3 +79,20 @@
   .landing-page .cta .btn { padding-inline:14px; }
 }
 @media (max-width:420px) { .landing-page .researchers ul { grid-template-columns:1fr; } }
+
+/* Section components (light only). */
+.landing-page .tile{flex:none;min-width:160px;background:#fff;border:1px solid #ecdfd5;border-radius:22px;box-shadow:none;padding:9px 14px}
+.landing-page .card{border:1px solid #ecdfd5;border-radius:22px;background:#fff}
+.landing-page .num{background:#ff7a2f;color:#111}
+.landing-page .parameters-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.landing-page .parameters-scroll table{width:100%;min-width:520px;border-collapse:collapse;font-size:14px}
+.landing-page .parameters-scroll th,.landing-page .parameters-scroll td{padding:10px 12px;border-bottom:1px solid #ecdfd5;text-align:left;white-space:nowrap}
+.landing-page .parameters-scroll th{color:#5f5b57;font-weight:500;letter-spacing:-.02em}
+.landing-page .note{color:#5f5b57;font-size:13px;margin:12px 0 0;line-height:1.6}
+.landing-page .researchers li img{width:44px;height:44px;border-radius:50%}
+.landing-page .q summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;padding:12px 16px;font-size:clamp(16px,2vw,18px);font-weight:500;letter-spacing:-.02em}
+.landing-page .q summary::-webkit-details-marker{display:none}
+.landing-page .q summary::after{content:'+';display:inline-flex;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:50%;background:#fde4d3;color:#111}
+.landing-page details[open].q summary::after{content:'–'}
+.landing-page .q summary:focus-visible{outline:2px solid #ff7a2f;outline-offset:-3px}
+.landing-page .band .btn{background:#ff7a2f;color:#111}
