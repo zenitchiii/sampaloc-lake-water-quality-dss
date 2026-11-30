@@ -95,4 +95,5 @@
 .landing-page .q summary::after{content:'+';display:inline-flex;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:50%;background:#fde4d3;color:#111}
 .landing-page details[open].q summary::after{content:'–'}
 .landing-page .q summary:focus-visible{outline:2px solid #ff7a2f;outline-offset:-3px}
+.landing-page .q p{padding:0 16px 16px;color:var(--mu)}
 .landing-page .band .btn{background:#ff7a2f;color:#111}

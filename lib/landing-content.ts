@@ -31,6 +31,14 @@ export const facts = [
   { title: "Analysis", text: "Multiple linear regression" },
 ];
 
+export const parameters = [
+  { parameter: "Dissolved oxygen", unit: "mg/L", sensor: "Probe", guideline: "5.0–9.0" },
+  { parameter: "Temperature", unit: "°C", sensor: "Probe", guideline: "25–32" },
+  { parameter: "pH", unit: "—", sensor: "Probe", guideline: "6.5–8.5" },
+  { parameter: "Turbidity", unit: "NTU", sensor: "Sensor", guideline: "1–50" },
+  { parameter: "TDS", unit: "µS/cm", sensor: "Sensor", guideline: "50–800" },
+];
+
 export const photo = {
   src: "/images/sampaloc-lake.jpg",
   alt: "Sampaloc Lake, San Pablo City, seen from the shoreline",

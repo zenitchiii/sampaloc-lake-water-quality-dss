@@ -1,12 +1,4 @@
-import { limitations } from "../../lib/landing-content";
-
-const rows = [
-  ["Dissolved oxygen", "mg/L", "Probe", "5.0–9.0"],
-  ["Temperature", "°C", "Probe", "25–32"],
-  ["pH", "—", "Probe", "6.5–8.5"],
-  ["Turbidity", "NTU", "Sensor", "1–50"],
-  ["TDS", "µS/cm", "Sensor", "50–800"],
-] as const;
+import { limitations, parameters } from "../../lib/landing-content";
 
 export default function ParametersTable() {
   return (
@@ -22,7 +14,7 @@ export default function ParametersTable() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(([parameter, unit, sensor, guideline]) => (
+            {parameters.map(({ parameter, unit, sensor, guideline }) => (
               <tr key={parameter}>
                 <td>{parameter}</td>
                 <td>{unit}</td>
