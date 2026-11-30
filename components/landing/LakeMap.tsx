@@ -9,7 +9,7 @@ const Map = dynamic(() => import("../openfree-map"), {
 
 export default function LakeMap() {
   return (
-    <div className="landing-map-card" aria-label="Map of Sampaloc Lake">
+    <div className="landing-map-card" role="region" aria-label="Map of Sampaloc Lake">
       <Map coordinates={null} label="Sampaloc Lake" initialZoom={14.8} />
     </div>
   );

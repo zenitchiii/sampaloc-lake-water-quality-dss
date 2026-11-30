@@ -11,6 +11,8 @@ export default function Nav() {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const root = document.querySelector<HTMLElement>(".landing-page");
+    root?.classList.add("menu-open");
     const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     const background = document.querySelectorAll<HTMLElement>(".landing-page main, .landing-page footer");
@@ -45,6 +47,7 @@ export default function Nav() {
     document.addEventListener("keydown", onKey);
     media.addEventListener("change", closeOnDesktop);
     return () => {
+      root?.classList.remove("menu-open");
       document.documentElement.style.overflow = previousOverflow;
       background.forEach((element, index) => {
         element.inert = wasInert[index];
