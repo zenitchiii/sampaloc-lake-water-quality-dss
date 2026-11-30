@@ -9,16 +9,14 @@ export default function ParametersTable() {
             <tr>
               <th scope="col">Parameter</th>
               <th scope="col">Unit</th>
-              <th scope="col">Sensor</th>
               <th scope="col">Guideline</th>
             </tr>
           </thead>
           <tbody>
-            {parameters.map(({ parameter, unit, sensor, guideline }) => (
+            {parameters.map(({ parameter, unit, guideline }) => (
               <tr key={parameter}>
                 <td>{parameter}</td>
                 <td>{unit}</td>
-                <td>{sensor}</td>
                 <td>{guideline}</td>
               </tr>
             ))}

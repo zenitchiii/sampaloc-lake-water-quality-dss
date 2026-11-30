@@ -7,9 +7,10 @@ test("route group owns / and the old landing component is gone", () => {
   assert.ok(!existsSync(new URL("../components/landing.tsx", import.meta.url)));
 });
 
-test("page composes all fourteen sections in order", () => {
+test("page composes the remaining sections in order", () => {
   const source = readFileSync(new URL("../app/(landing)/page.tsx", import.meta.url), "utf8");
-  const ids = ["background", "method", "limitations", "team", "faqs", "contact"];
+  const ids = ["background", "method", "team", "faqs", "contact"];
+  assert.ok(!source.includes('id="limitations"'));
   let cursor = -1;
   for (const id of ids) {
     const at = source.indexOf(`id="${id}"`);

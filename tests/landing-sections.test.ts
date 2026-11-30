@@ -24,11 +24,11 @@ test("open FAQ answers are indented like their summaries", () => {
 
 test("parameter rows live in the shared copy file", () => {
   assert.deepEqual(parameters, [
-    { parameter: "Dissolved oxygen", unit: "mg/L", sensor: "Probe", guideline: "5.0–9.0" },
-    { parameter: "Temperature", unit: "°C", sensor: "Probe", guideline: "25–32" },
-    { parameter: "pH", unit: "—", sensor: "Probe", guideline: "6.5–8.5" },
-    { parameter: "Turbidity", unit: "NTU", sensor: "Sensor", guideline: "1–50" },
-    { parameter: "TDS", unit: "µS/cm", sensor: "Sensor", guideline: "50–800" },
+    { parameter: "Dissolved oxygen", unit: "mg/L", guideline: "5.0–9.0" },
+    { parameter: "Temperature", unit: "°C", guideline: "25–32" },
+    { parameter: "pH", unit: "—", guideline: "6.5–8.5" },
+    { parameter: "Turbidity", unit: "NTU", guideline: "1–50" },
+    { parameter: "TDS", unit: "µS/cm", guideline: "50–800" },
   ]);
   assert.ok(!read("../components/landing/ParametersTable.tsx").includes("Dissolved oxygen"), "table rows must come from landing-content");
 });

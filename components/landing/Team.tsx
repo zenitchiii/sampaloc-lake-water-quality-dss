@@ -17,7 +17,6 @@ export default function Team() {
           </li>
         ))}
       </ul>
-      <p className="note">{team.credit}</p>
     </div>
   );
 }

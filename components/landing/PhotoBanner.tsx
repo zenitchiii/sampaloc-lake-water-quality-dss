@@ -23,8 +23,7 @@ export default function PhotoBanner() {
         ·{" "}
         <a href={photo.licenseHref} target="_blank" rel="noopener noreferrer">
           {photo.credit[1]}
-        </a>{" "}
-        · {photo.credit[2]}
+        </a>
       </figcaption>
     </figure>
   );

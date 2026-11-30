@@ -3,7 +3,6 @@ export const nav = {
   links: [
     { label: "Background", href: "#background" },
     { label: "Method", href: "#method" },
-    { label: "Limitations", href: "#limitations" },
     { label: "Team", href: "#team" },
     { label: "FAQs", href: "#faqs" },
     { label: "Contact", href: "#contact" },
@@ -18,10 +17,6 @@ export const hero = {
   highlight: "Dissolved Oxygen via Regression",
   after: "for Decision Support System of Sampaloc Lake",
   subtext: "A station-based monitoring website and a regression model for dissolved oxygen, built to support the San Pablo City LGU.",
-  buttons: [
-    { label: "Open dashboard", href: "/dashboard" },
-    { label: "Read the background", href: "#background" },
-  ],
 };
 
 export const facts = [
@@ -32,18 +27,18 @@ export const facts = [
 ];
 
 export const parameters = [
-  { parameter: "Dissolved oxygen", unit: "mg/L", sensor: "Probe", guideline: "5.0–9.0" },
-  { parameter: "Temperature", unit: "°C", sensor: "Probe", guideline: "25–32" },
-  { parameter: "pH", unit: "—", sensor: "Probe", guideline: "6.5–8.5" },
-  { parameter: "Turbidity", unit: "NTU", sensor: "Sensor", guideline: "1–50" },
-  { parameter: "TDS", unit: "µS/cm", sensor: "Sensor", guideline: "50–800" },
+  { parameter: "Dissolved oxygen", unit: "mg/L", guideline: "5.0–9.0" },
+  { parameter: "Temperature", unit: "°C", guideline: "25–32" },
+  { parameter: "pH", unit: "—", guideline: "6.5–8.5" },
+  { parameter: "Turbidity", unit: "NTU", guideline: "1–50" },
+  { parameter: "TDS", unit: "µS/cm", guideline: "50–800" },
 ];
 
 export const photo = {
   src: "/images/sampaloc-lake.jpg",
   alt: "Sampaloc Lake, San Pablo City, seen from the shoreline",
   title: "Sampaloc Lake, San Pablo City.",
-  credit: ["Photo: Ralff Nestor Nacor", "CC BY-SA 4.0", "Cropped to fit."],
+  credit: ["Photo: Ralff Nestor Nacor", "CC BY-SA 4.0"],
   photoHref: "https://commons.wikimedia.org/wiki/File:Panorama_of_Sampalok_Lake,_San_Pablo_City,_Laguna.jpg",
   licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
 };
@@ -87,7 +82,6 @@ export const team = {
     { name: "Santos, Kyron H.", photo: "kyron-santos" },
     { name: "Silvestre, Jomari G.", photo: "jomari-silvestre" },
   ],
-  credit: "Based on Patriarca et al. (2026), IoT-Based Water Quality Monitoring in Sampaloc Lake, Laguna.",
 };
 
 export const faqs = [
@@ -113,17 +107,6 @@ export const faqs = [
   },
 ];
 
-export const references = [
-  { label: "Cinco et al." },
-  { label: "DENR DAO 2016-08" },
-  { label: "Duka et al." },
-  {
-    label: "Patriarca et al. (2026)",
-    note: "IoT-Based Water Quality Monitoring in Sampaloc Lake, Laguna, LSPU Santa Cruz Main Campus",
-  },
-  { label: "Staehr et al." },
-];
-
 export const contact = {
   campus: "LSPU Santa Cruz Main Campus",
   course: "BS Computer Engineering",
@@ -138,10 +121,8 @@ export const headings = {
   background: "One lake. Five parameters. A clearer view.",
   objectives: "Four goals for this study.",
   method: "From sensor to screen.",
-  limitations: "Where this study stops short",
   team: "The team",
   faqs: "Questions we expect.",
-  references: "Key references",
   cta: "See how the lake is doing.",
   regression: "Regression",
   validation: "Validation",

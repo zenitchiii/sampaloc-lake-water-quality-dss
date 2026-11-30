@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hero, photo, faqs, references, method, limitations, contact } from "../lib/landing-content.ts";
+import { hero, photo, faqs, method, limitations, contact } from "../lib/landing-content.ts";
 
 test("hero uses the full thesis title with the highlighted clause", () => {
   assert.equal(hero.eyebrow, "BS Computer Engineering thesis · LSPU Santa Cruz");
@@ -12,7 +12,7 @@ test("hero uses the full thesis title with the highlighted clause", () => {
 
 test("photo keeps the required CC attribution", () => {
   assert.equal(photo.title, "Sampaloc Lake, San Pablo City.");
-  assert.match(photo.credit.join(" · "), /Photo: Ralff Nestor Nacor · CC BY-SA 4\.0 · Cropped to fit\./);
+  assert.deepEqual(photo.credit, ["Photo: Ralff Nestor Nacor", "CC BY-SA 4.0"]);
   assert.equal(photo.src, "/images/sampaloc-lake.jpg");
 });
 
@@ -29,12 +29,6 @@ test("exactly five FAQs with grounded answers and no placeholder copy", () => {
   for (const banned of ["Pending a fitted model", "Explore measurements", "Excel export is pending", "current outputs are examples", "await the manuscript"]) {
     assert.ok(!all.includes(banned), `banned copy: ${banned}`);
   }
-});
-
-test("references are alphabetical and do not invent bibliographic details", () => {
-  assert.deepEqual(references.map((r) => r.label).slice(0, 4), ["Cinco et al.", "DENR DAO 2016-08", "Duka et al.", "Patriarca et al. (2026)"]);
-  assert.equal(references[3].note, "IoT-Based Water Quality Monitoring in Sampaloc Lake, Laguna, LSPU Santa Cruz Main Campus");
-  assert.ok(!references[0].note && !references[2].note && !references[4].note);
 });
 
 test("method cards carry no fabricated metrics", () => {
