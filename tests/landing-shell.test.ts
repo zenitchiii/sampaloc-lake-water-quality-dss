@@ -31,7 +31,8 @@ test("mobile menu toggles the root class that reveals the drawer and backdrop", 
   assert.match(css, /\.landing-page\.menu-open \.bd/);
 });
 
-test("map wrapper exposes an accessible named region", () => {
+test("map wrapper exposes an accessible name without duplicating the inner region", () => {
   const source = read("../components/landing/LakeMap.tsx");
-  assert.match(source, /role=["']region["'][^>]*aria-label=/);
+  assert.match(source, /aria-label=["']Map of Sampaloc Lake["']/);
+  assert.doesNotMatch(source, /role=["']region["']/);
 });
