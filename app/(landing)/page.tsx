@@ -54,11 +54,11 @@ export default function Page() {
             <div className="grid3"><CardGrid items={method.flow} numbered /></div>
             <div className="method-notes">
               <div className="card">
-                <h3>Regression</h3>
+                <h3>{headings.regression}</h3>
                 <p>{method.regression}</p>
               </div>
               <div className="card">
-                <h3>Validation</h3>
+                <h3>{headings.validation}</h3>
                 <p>{method.validation}</p>
               </div>
             </div>

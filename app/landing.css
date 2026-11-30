@@ -10,8 +10,6 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(90px + env(safe-area-inset-t
 @media (prefers-reduced-motion:reduce){.landing-page *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .landing-page { min-height:100vh; display:flow-root; overflow-x:clip; background-image:var(--warm-background); }
-.landing-page .rv[data-revealed="true"] { animation:landing-box-rail .42s cubic-bezier(.2,.8,.2,1) backwards; animation-delay:var(--d,0s); }
-@keyframes landing-box-rail { from { transform:translateY(10px); } to { transform:none; } }
 .landing-page .rail:focus-within .track { animation-play-state: paused; }
 .landing-page main > .wrap {
   box-sizing:border-box;

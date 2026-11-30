@@ -143,4 +143,6 @@ export const headings = {
   faqs: "Questions we expect.",
   references: "Key references",
   cta: "See how the lake is doing.",
+  regression: "Regression",
+  validation: "Validation",
 };
