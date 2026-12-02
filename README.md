@@ -8,7 +8,7 @@
 
 A public landing page and read-only dashboard for a BS Computer Engineering thesis at LSPU Santa Cruz. It pairs an IoT sensor prototype on Sampaloc Lake with a station-based monitoring website and a regression estimate of dissolved oxygen.
 
-[Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Configuration](#configuration) · [Data](#data) · [Firmware](#firmware) · [Limitations](#limitations-and-open-decisions) · [Team](#team)
+[Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Configuration](#configuration) · [Data](#data) · [Firmware](#firmware) · [Team](#team)
 
 </div>
 
@@ -34,7 +34,6 @@ A public landing page and read-only dashboard for a BS Computer Engineering thes
 - [Firmware](#firmware)
 - [Project structure](#project-structure)
 - [Verification](#verification)
-- [Limitations and open decisions](#limitations-and-open-decisions)
 - [Team](#team)
 - [Acknowledgments and attribution](#acknowledgments-and-attribution)
 
@@ -55,8 +54,6 @@ The app has a public landing page and four read-only dashboard views. Sensor ing
 - **Automatic sensor history** — the Node server records Firebase changes to SQLite about every 15 seconds, even with no browser open.
 - **Optional GPS stations** — group captures into stations by GPS dwell time and distance when enabled.
 - **3D station map** — OpenFreeMap + MapLibre GL JS, tilted with 3D buildings where the basemap has them; no API key needed.
-- **Demo mode** — the original simulated station dashboard with playback, charts, date filters, and illustrative model panels.
-- **Thoughtful interface** — light/dark mode follows the system preference, ViewTransition crossfades where supported, auto-scrolling rails pause on hover/focus, and reduced-motion preferences disable reveal/theme animations.
 
 ## Tech stack
 
@@ -107,7 +104,7 @@ Keep firmware credentials out of the web configuration.
 
 The dashboard previews the included Firebase export by default. With `FIREBASE_DATABASE_URL` set, the app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record about every 15 seconds.
 
-Firebase overwrites one record and includes no measurement timestamps or station IDs. `SystemStatus` is the probe cycle stage. `An_Val0`–`An_Val3` hold pH, dissolved oxygen, the TDS probe reading, and turbidity respectively. The paper's calibration procedure defines the TDS probe's firmware output in electrical conductivity (µS/cm) and turbidity in NTU; the paper computes TDS in ppm separately during analysis.
+Firebase overwrites one record. `SystemStatus` is the probe cycle stage. `An_Val0`–`An_Val3` hold pH, dissolved oxygen, the TDS probe reading, and turbidity respectively. The TDS probe reports electrical conductivity in µS/cm; turbidity is reported in NTU.
 
 Reference ranges shown in the UI are provisional inputs, not an official safety standard:
 
@@ -117,7 +114,7 @@ Reference ranges shown in the UI are provisional inputs, not an official safety 
 | Temperature | °C | 25–32 |
 | pH | — | 6.5–8.5 |
 | Turbidity | NTU | 1–50 |
-| TDS | µS/cm (quantity/unit to confirm) | 50–800 |
+| TDS | µS/cm | 50–800 |
 
 ### Sensor history
 
@@ -165,19 +162,6 @@ npm.cmd test
 npm.cmd run typecheck
 npm.cmd run build
 ```
-
-## Limitations and open decisions
-
-- **Models are not fitted.** Prediction and regression panels need an approved model artifact; displayed sample values are illustrative, not scientific results.
-- **The Firebase record has no timestamps or station IDs**, so exact capture time and station identity cannot be recovered from a single snapshot. The website's collector supplies its own capture times.
-- **TDS and turbidity units must be confirmed** before thresholds are treated as authoritative. The paper states µS/cm for the TDS probe output and NTU for turbidity, while TDS in ppm is computed during analysis.
-- **GPS station grouping is off by default** and is a heuristic, not verified sampling locations.
-- **Readings are not live in the strict sense** — they appear after the device uploads them, and one prototype visits fixed stations rather than sampling simultaneously.
-- **Ranges are provisional** and do not rate the lake as safe; missing or invalid values are shown as unavailable rather than classified.
-- The sensor drawing on the landing page is a concept illustration; prototype photos, individual researcher roles, and manuscript-backed copy have not been supplied.
-- This is a student thesis and supplementary information only.
-
-Full plan and outstanding decisions: [PLAN.md](PLAN.md).
 
 ## Team
 
