@@ -150,3 +150,14 @@ test("bulk deletion removes earlier pages and preserves captures newer than the 
   assert.equal(store.removeReadingsThrough(through), 0);
   assert.deepEqual(store.history("all", null, 12 * STEP).entries.map((entry) => entry.reading.do), [12]);
 });
+
+test("prunes the oldest snapshots so stored history stays bounded", (t) => {
+  const store = new StationStore(":memory:");
+  t.after(() => store.close());
+  const cap = 2000;
+  for (let i = 0; i <= cap; i++) store.capture({ ...water, do: i % 10 }, null, i * STEP);
+  const entries = [...store.readingsForExport("all", false)];
+  assert.equal(entries.length, cap);
+  assert.equal(entries[0].reading.do, 0);
+  assert.equal(entries.at(-1)!.reading.do, 1);
+});

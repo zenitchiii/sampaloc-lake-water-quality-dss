@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
 import {
-  COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, MAX_COLLECTION_GAP_MS, STATION_DWELL_MS, STATION_RADIUS_METERS,
+  COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, MAX_COLLECTION_GAP_MS, MAX_SNAPSHOTS, STATION_DWELL_MS, STATION_RADIUS_METERS,
   distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type Station, type StationFilter, type StationOverview,
 } from "./station-history.ts";
 
@@ -201,6 +201,11 @@ export class StationStore {
     }
 
     this.writeState({ lastPollAt: now, lastRecord: record, position, candidate, gpsStatus, lastReadingId });
+    this.db.prepare(`
+      DELETE FROM readings WHERE id IN (
+        SELECT id FROM readings ORDER BY id DESC LIMIT -1 OFFSET ?
+      )
+    `).run(MAX_SNAPSHOTS);
   }
 
   history(filter: StationFilter, before: number | null, now: number, includeLocations = true): HistoryPage {
