@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   }
   try {
     const endpoint = configuredFirebase();
-    if (!endpoint || process.env.DASHBOARD_DATA_SOURCE === "demo") {
+    if (!endpoint) {
       return Response.json({ error: "Sensor history is unavailable." }, { status: 503, headers: noStore });
     }
     const locations = gpsTrackingEnabled();

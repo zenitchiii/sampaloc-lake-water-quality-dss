@@ -21,7 +21,7 @@ export function GET(request: Request) {
   }
   try {
     const endpoint = configuredFirebase();
-    if (endpoint && process.env.DASHBOARD_DATA_SOURCE !== "demo") {
+    if (endpoint) {
       const store = stationStore(endpoint);
       const now = Date.now();
       const includeLocations = gpsTrackingEnabled();
@@ -50,7 +50,7 @@ export function DELETE(request: Request) {
 
   try {
     const endpoint = configuredFirebase();
-    if (endpoint && process.env.DASHBOARD_DATA_SOURCE !== "demo") {
+    if (endpoint) {
       const store = stationStore(endpoint);
       if (through !== null) store.removeReadingsThrough(id);
       else if (!store.removeReading(id)) {

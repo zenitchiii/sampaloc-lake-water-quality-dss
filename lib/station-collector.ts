@@ -24,7 +24,7 @@ export function stationStore(endpoint: URL) {
 }
 
 export function startStationCollector() {
-  if (runtime.stationCollectorRunning || process.env.DASHBOARD_DATA_SOURCE === "demo") return;
+  if (runtime.stationCollectorRunning) return;
 
   let endpoint: URL | null;
   try {

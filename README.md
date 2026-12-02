@@ -30,7 +30,6 @@ A public landing page and read-only dashboard for a BS Computer Engineering thes
   - [Firebase data contract](#firebase-data-contract)
   - [Sensor history](#sensor-history)
   - [3D station map](#3d-station-map)
-  - [Demo mode](#demo-mode)
 - [Firmware](#firmware)
 - [Project structure](#project-structure)
 - [Verification](#verification)
@@ -94,7 +93,6 @@ Copy `.env.example` to `.env.local` and restart the server after changing any of
 | `FIREBASE_DATABASE_URL` | Realtime Database origin. Leave blank to preview the bundled export. Supplied device: `https://arduinoproject-7c8cf-default-rtdb.firebaseio.com` (read access to `/LSPU_WATER_QUALITY/Data` required). |
 | `GPS_STATION_TRACKING` | Set to `1` to collect coordinate changes and show station fields/filters. Disabled by default. |
 | `GPS_HISTORY_DIR` | Writable directory for the SQLite history. Defaults to the ignored `.data` directory; set a persistent path when hosting. |
-| `DASHBOARD_DATA_SOURCE` | Set to `demo` for the original simulated station dashboard. |
 
 Keep firmware credentials out of the web configuration.
 
@@ -125,10 +123,6 @@ With GPS tracking enabled, grouping uses a 30 m radius and two minutes of contin
 ### 3D station map
 
 Overview shows a reference map of Sampaloc Lake. With GPS tracking enabled, select **Device GPS** or a recorded station to plot its coordinates; the test point at `/dashboard?map=test` is display only. The browser needs internet access for map tiles and WebGL for rendering. An OpenStreetMap link is available as a fallback when the interactive view cannot load.
-
-### Demo mode
-
-Set `DASHBOARD_DATA_SOURCE=demo` in `.env.local` to run the original simulated station dashboard with playback, charts, date filters, and illustrative model panels.
 
 ## Firmware
 
