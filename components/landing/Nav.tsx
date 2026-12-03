@@ -72,6 +72,7 @@ export default function Nav() {
             ))}
           </nav>
           <Link className="btn tb" href={nav.dashboardHref}>{nav.dashboard}</Link>
+          <Link className="btn mdb" href={nav.dashboardHref}>{nav.dashboard}</Link>
           <button
             className="mb"
             id="mb"

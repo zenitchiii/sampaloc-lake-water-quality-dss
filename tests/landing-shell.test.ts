@@ -21,6 +21,13 @@ test("nav hides the desktop dashboard button on mobile", () => {
   assert.match(css, /@media\s*\(max-width:\s*860px\)/);
 });
 
+test("mobile header includes a dashboard link", () => {
+  const source = read("../components/landing/Nav.tsx");
+  assert.match(source, /className="btn mdb" href=\{nav\.dashboardHref\}/);
+  const css = read("../app/landing.css");
+  assert.match(css, /\.landing-page \.mdb\{display:inline-flex/);
+});
+
 test("mobile menu toggles the root class that reveals the drawer and backdrop", () => {
   const source = read("../components/landing/Nav.tsx");
   assert.match(source, /querySelector(?:<[^>]+>)?\(\s*["']\.landing-page["']\s*\)/);
