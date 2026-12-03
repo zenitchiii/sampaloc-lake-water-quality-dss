@@ -80,7 +80,10 @@ export class FirebaseHistoryStore {
 
   private async load(before: number | null, limit: number): Promise<{ id: number; snapshot: Snapshot }[]> {
     const query = new URLSearchParams({ orderBy: "$key", limitToLast: String(limit) });
-    if (before !== null) query.set("endAt", key(before - 1));
+    if (before !== null) {
+      if (before <= 0) return [];
+      query.set("endAt", `"${key(before - 1)}"`);
+    }
     const value = await this.request("snapshots", "GET", undefined, query.toString());
     if (!value || typeof value !== "object") return [];
     return Object.entries(value as Record<string, Snapshot>)

@@ -21,7 +21,8 @@ function fakeFetch() {
         .map((key) => key.slice(prefix.length, -".json".length)).sort();
       const limit = Number(url.searchParams.get("limitToLast") ?? keys.length);
       const endAt = url.searchParams.get("endAt");
-      const selected = keys.filter((key) => !endAt || key <= endAt).slice(-limit);
+      if (endAt !== null) assert.match(endAt, /^"\d+"$/);
+      const selected = keys.filter((key) => !endAt || key <= endAt.replace(/^"|"$/g, "")).slice(-limit);
       return Response.json(Object.fromEntries(selected.map((key) => [key, nodes.get(prefix + key + ".json")])));
     }
     if (method === "PATCH") {
