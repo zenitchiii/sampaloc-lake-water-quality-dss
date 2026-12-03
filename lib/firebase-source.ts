@@ -44,7 +44,7 @@ export async function firebaseRequest(endpoint: URL, secret: string, method = "G
     signal: AbortSignal.timeout(5000),
     ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
-  if (!response.ok) throw new Error("Firebase history request failed.");
+  if (!response.ok) throw new Error(`Firebase history request failed: ${response.status}`);
   return response.json();
 }
 

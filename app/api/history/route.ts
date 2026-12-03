@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const result = params.get("summary") === "1" ? await store.overview(now, includeLocations)
       : await store.history(station, cursor, now, includeLocations);
     return Response.json(result, { headers });
-  } catch {
-    return Response.json({ error: "History unavailable." }, { status: 503, headers });
+  } catch (error) {
+    return Response.json({ error: "History unavailable.", detail: error instanceof Error ? error.message : String(error) }, { status: 503, headers });
   }
 }

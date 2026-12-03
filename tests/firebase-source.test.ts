@@ -26,6 +26,16 @@ test("history URL accepts Firebase Realtime Database origins only", () => {
   }
 });
 
+test("firebase request reports the HTTP status when Firebase rejects it", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("denied", { status: 401 });
+  try {
+    await assert.rejects(() => firebaseRequest(new URL(ORIGIN + "/.json"), "s3cret"), /401/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("history auth reads the server-only secret", () => {
   const original = process.env.HISTORY_FIREBASE_SECRET;
   try {
