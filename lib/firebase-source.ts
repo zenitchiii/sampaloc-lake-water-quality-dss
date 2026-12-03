@@ -17,6 +17,37 @@ export function configuredFirebase(): URL | null {
   return new URL(path, url);
 }
 
+export function configuredHistoryFirebase(): URL | null {
+  const value = process.env.HISTORY_FIREBASE_URL?.trim();
+  if (!value) return null;
+
+  const url = new URL(value);
+  if (url.protocol !== "https:" ||
+      !/^([a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)$/.test(url.hostname) ||
+      url.port || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("HISTORY_FIREBASE_URL must be a Firebase Realtime Database origin.");
+  }
+  return url;
+}
+
+export function historyAuth(): string | null {
+  return process.env.HISTORY_FIREBASE_SECRET?.trim() || null;
+}
+
+export async function firebaseRequest(endpoint: URL, secret: string, method = "GET", body?: unknown): Promise<unknown> {
+  const url = new URL(endpoint);
+  url.searchParams.set("auth", secret);
+  const response = await fetch(url, {
+    method,
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  if (!response.ok) throw new Error("Firebase history request failed.");
+  return response.json();
+}
+
 export async function fetchDeviceData(endpoint: URL): Promise<unknown> {
   const response = await fetch(endpoint, {
     cache: "no-store",
