@@ -16,6 +16,7 @@ function fakeFetch() {
     const method = init?.method ?? "GET";
     assert.equal(url.searchParams.get("auth"), "secret");
     if (path.endsWith("snapshots.json") && method === "GET") {
+      assert.equal(url.searchParams.get("orderBy"), '"$key"');
       const prefix = path.slice(0, -"snapshots.json".length) + "snapshots/";
       const keys = [...nodes.keys()].filter((key) => key.startsWith(prefix))
         .map((key) => key.slice(prefix.length, -".json".length)).sort();
@@ -50,7 +51,7 @@ test("capture writes snapshots into the device namespace and history reads them 
   await s.capture({ ...water, do: 6 }, null, STEP);
   const history = await s.history("all", null, STEP);
   assert.deepEqual(history.entries.map((entry) => entry.reading.do), [6, 5]);
-  assert.ok([...nodes.keys()].every((key) => key.includes("/History/arduinoproject-7c8cf-default-rtdb.firebaseio.com/")));
+  assert.ok([...nodes.keys()].every((key) => key.includes("/History/arduinoproject-7c8cf-default-rtdb-firebaseio-com/")));
   assert.equal((await s.overview(STEP)).collection.status, "collecting");
 });
 

@@ -31,6 +31,7 @@ const initialState: CollectorState = {
 };
 const PAGE_SIZE = 10;
 const key = (id: number) => String(id).padStart(19, "0");
+export const historyNamespace = (hostname: string) => hostname.replace(/[^a-zA-Z0-9-]/g, "-");
 
 function toEntry(id: number, snapshot: Snapshot, includeLocations: boolean): HistoryEntry {
   const { latitude, longitude, reading, ...rest } = snapshot;
@@ -55,7 +56,7 @@ export class FirebaseHistoryStore {
     this.endpoint = endpoint;
     this.secret = secret;
     this.impl = impl;
-    this.root = `/LSPU_WATER_QUALITY/History/${namespace}`;
+    this.root = `/LSPU_WATER_QUALITY/History/${historyNamespace(namespace)}`;
   }
 
   private url(child: string, query = ""): URL {
@@ -79,7 +80,7 @@ export class FirebaseHistoryStore {
   }
 
   private async load(before: number | null, limit: number): Promise<{ id: number; snapshot: Snapshot }[]> {
-    const query = new URLSearchParams({ orderBy: "$key", limitToLast: String(limit) });
+    const query = new URLSearchParams({ orderBy: '"$key"', limitToLast: String(limit) });
     if (before !== null) {
       if (before <= 0) return [];
       query.set("endAt", `"${key(before - 1)}"`);

@@ -11,6 +11,7 @@ if (!device || !origin || !secret) {
 }
 
 const hostname = new URL(device).hostname;
+const namespace = hostname.replace(/[^a-zA-Z0-9-]/g, "-");
 const file = resolve(".data", hostname + ".sqlite");
 if (!existsSync(file)) throw new Error(`Local history file not found: ${file}`);
 
@@ -21,7 +22,7 @@ db.close();
 const key = (id) => String(id).padStart(19, "0");
 let written = 0, skipped = 0;
 for (const row of rows) {
-  const url = new URL(`/LSPU_WATER_QUALITY/History/${hostname}/snapshots/${key(row.id)}.json`, origin);
+  const url = new URL(`/LSPU_WATER_QUALITY/History/${namespace}/snapshots/${key(row.id)}.json`, origin);
   url.searchParams.set("auth", secret);
   if (!dryRun) {
     const existing = await fetch(url, { cache: "no-store" });
