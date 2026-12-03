@@ -41,17 +41,17 @@ test("history auth reads the server-only secret", () => {
 
 test("firebase request sends auth and parses the JSON response", async () => {
   const originalFetch = globalThis.fetch;
-  let seen: { url: string; method: string; body?: string } | null = null;
+  const seen: { value: { url: string; method: string; body?: string } | null } = { value: null };
   globalThis.fetch = async (input, init) => {
-    seen = { url: String(input), method: init?.method ?? "GET", body: init?.body as string | undefined };
+    seen.value = { url: String(input), method: init?.method ?? "GET", body: init?.body as string | undefined };
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
   };
   try {
     const result = await firebaseRequest(new URL(ORIGIN + "/LSPU_WATER_QUALITY/History.json"), "s3cret", "PATCH", { a: 1 });
     assert.deepEqual(result, { ok: true });
-    assert.equal(seen?.method, "PATCH");
-    assert.equal(seen?.body, '{"a":1}');
-    assert.equal(new URL(seen!.url).searchParams.get("auth"), "s3cret");
+    assert.equal(seen.value?.method, "PATCH");
+    assert.equal(seen.value?.body, '{"a":1}');
+    assert.equal(new URL(seen.value!.url).searchParams.get("auth"), "s3cret");
   } finally {
     globalThis.fetch = originalFetch;
   }
