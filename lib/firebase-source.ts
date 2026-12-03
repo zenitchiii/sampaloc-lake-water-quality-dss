@@ -34,10 +34,10 @@ export function historyAuth(): string | null {
   return process.env.HISTORY_FIREBASE_SECRET?.trim() || null;
 }
 
-export async function firebaseRequest(endpoint: URL, secret: string, method = "GET", body?: unknown): Promise<unknown> {
+export async function firebaseRequest(endpoint: URL, secret: string, method = "GET", body?: unknown, impl: typeof fetch = fetch): Promise<unknown> {
   const url = new URL(endpoint);
   url.searchParams.set("auth", secret);
-  const response = await fetch(url, {
+  const response = await impl(url, {
     method,
     cache: "no-store",
     redirect: "error",
