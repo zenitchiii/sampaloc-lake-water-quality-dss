@@ -44,7 +44,11 @@ export async function firebaseRequest(endpoint: URL, secret: string, method = "G
     signal: AbortSignal.timeout(5000),
     ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
-  if (!response.ok) throw new Error(`Firebase history request failed: ${response.status}`);
+  if (!response.ok) {
+    const safe = new URL(url);
+    safe.searchParams.delete("auth");
+    throw new Error(`Firebase history request failed: ${response.status} ${safe.pathname}${safe.search}`);
+  }
   return response.json();
 }
 
