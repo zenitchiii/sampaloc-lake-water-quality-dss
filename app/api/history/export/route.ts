@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
-import { configuredFirebase, gpsTrackingEnabled } from "../../../../lib/firebase-source.ts";
-import { stationStore } from "../../../../lib/station-collector.ts";
+import { gpsTrackingEnabled } from "../../../../lib/firebase-source.ts";
+import { historyStore } from "../../../../lib/station-collector.ts";
 import { CAPTURE_UNITS, parseStationFilter, stationLabel } from "../../../../lib/station-history.ts";
 
 export const runtime = "nodejs";
@@ -46,15 +46,15 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid history filter." }, { status: 400, headers: noStore });
   }
   try {
-    const endpoint = configuredFirebase();
-    if (!endpoint) {
+    const store = historyStore();
+    if (!store) {
       return Response.json({ error: "Sensor history is unavailable." }, { status: 503, headers: noStore });
     }
     const locations = gpsTrackingEnabled();
     const workbook = new ExcelJS.Workbook();
     let sheetNumber = 1;
     let sheet = addSheet(workbook, sheetNumber, locations);
-    for (const entry of stationStore(endpoint).readingsForExport(station, locations)) {
+    for await (const entry of store.readingsForExport(station, locations)) {
       if (sheet.rowCount === 1_048_576) sheet = addSheet(workbook, ++sheetNumber, locations);
       const reading = entry.reading;
       // Excel has no timezone on date cells, so encode the Philippine wall time.

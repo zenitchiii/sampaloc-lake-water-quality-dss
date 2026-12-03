@@ -91,8 +91,9 @@ Copy `.env.example` to `.env.local` and restart the server after changing any of
 | Variable | Purpose |
 |---|---|
 | `FIREBASE_DATABASE_URL` | Realtime Database origin. Leave blank to preview the bundled export. Supplied device: `https://arduinoproject-7c8cf-default-rtdb.firebaseio.com` (read access to `/LSPU_WATER_QUALITY/Data` required). |
+| `HISTORY_FIREBASE_URL` | Realtime Database origin that stores sensor history: `https://sampaloclake-water-quality-dss-default-rtdb.asia-southeast1.firebasedatabase.app`. |
+| `HISTORY_FIREBASE_SECRET` | Database secret for the history database. Server-only; never expose it to the browser or commit it. |
 | `GPS_STATION_TRACKING` | Set to `1` to collect coordinate changes and show station fields/filters. Disabled by default. |
-| `GPS_HISTORY_DIR` | Writable directory for the SQLite history. Defaults to the ignored `.data` directory; set a persistent path when hosting. |
 
 Keep firmware credentials out of the web configuration.
 
@@ -116,9 +117,9 @@ Reference ranges shown in the UI are provisional inputs, not an official safety 
 
 ### Sensor history
 
-**Download Excel** on History exports all snapshots matching the station filter across every page, with Philippine capture times, measurement units, and blank cells for unavailable readings. The collector records value changes while the server runs, even with the browser closed. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page and graphs the selected parameter. The graph breaks at unavailable readings and when more than 45 seconds pass between saved captures.
+**Download Excel** on History exports all snapshots matching the station filter across every page, with Philippine capture times, measurement units, and blank cells for unavailable readings. The collector records value changes in Firebase Realtime Database while the server runs, even with the browser closed. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page and graphs the selected parameter. The graph breaks at unavailable readings and when more than 45 seconds pass between saved captures.
 
-With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified. For localhost testing, **Delete** on a Sensor Snapshots row or **Delete all snapshots** on the first page of all readings removes saved SQLite snapshots through the latest capture shown when you confirm. Collection continues afterward. Run the site as a persistent Node process so it can collect between visits.
+Snapshots are stored under `/LSPU_WATER_QUALITY/History/<device-host>/` and read server-side with the database secret. There is no local SQLite file and no snapshot cap. With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified. Run the site as a persistent Node process so the collector can record between visits.
 
 ### 3D station map
 

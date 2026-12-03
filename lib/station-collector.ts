@@ -1,26 +1,16 @@
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { parseFirebaseCoordinates, parseFirebaseReading } from "./firebase-reading.ts";
-import { configuredFirebase, fetchDeviceData, gpsTrackingEnabled } from "./firebase-source.ts";
+import { configuredFirebase, configuredHistoryFirebase, fetchDeviceData, gpsTrackingEnabled, historyAuth } from "./firebase-source.ts";
+import { FirebaseHistoryStore } from "./firebase-history-store.ts";
 import { COLLECTION_INTERVAL_MS } from "./station-history.ts";
-import { StationStore } from "./station-store.ts";
 
-const runtime = globalThis as typeof globalThis & {
-  stationStores?: Map<string, StationStore>;
-  stationCollectorRunning?: boolean;
-};
+const runtime = globalThis as typeof globalThis & { stationCollectorRunning?: boolean };
 
-export function stationStore(endpoint: URL) {
-  const directory = resolve(/* turbopackIgnore: true */ process.env.GPS_HISTORY_DIR?.trim() || ".data");
-  const path = resolve(/* turbopackIgnore: true */ directory, endpoint.hostname + ".sqlite");
-  const stores = runtime.stationStores ??= new Map();
-  let store = stores.get(path);
-  if (!store) {
-    mkdirSync(directory, { recursive: true });
-    store = new StationStore(path);
-    stores.set(path, store);
-  }
-  return store;
+export function historyStore(): FirebaseHistoryStore | null {
+  const device = configuredFirebase();
+  const origin = configuredHistoryFirebase();
+  const secret = historyAuth();
+  if (!device || !origin || !secret) return null;
+  return new FirebaseHistoryStore(origin, secret, fetch, device.hostname);
 }
 
 export function startStationCollector() {
@@ -35,6 +25,19 @@ export function startStationCollector() {
   }
   if (!endpoint) return;
 
+  let store: FirebaseHistoryStore | null;
+  try {
+    store = historyStore();
+  } catch {
+    console.error("Sensor collection requires a valid HISTORY_FIREBASE_URL.");
+    return;
+  }
+  if (!store) {
+    console.error("Sensor history requires HISTORY_FIREBASE_URL and HISTORY_FIREBASE_SECRET.");
+    return;
+  }
+  const history = store;
+
   runtime.stationCollectorRunning = true;
   let failed = false;
   const collect = async () => {
@@ -43,7 +46,7 @@ export function startStationCollector() {
       const sample = parseFirebaseReading(data);
       if (sample.status === "ready") {
         const coordinates = gpsTrackingEnabled() ? parseFirebaseCoordinates(data) : null;
-        stationStore(endpoint).capture(sample.reading, coordinates, Date.now());
+        await history.capture(sample.reading, coordinates, Date.now());
       }
       failed = false;
     } catch (error) {

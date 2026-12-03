@@ -5,7 +5,6 @@ export const MAX_COLLECTION_GAP_MS = 45_000;
 export const STATION_DWELL_MS = 120_000;
 export const GPS_UNCHANGED_MS = 300_000;
 export const STATION_RADIUS_METERS = 30;
-export const MAX_SNAPSHOTS = 2000;
 
 export const CAPTURE_UNITS = { do: " mg/L", ph: "", temp: " °C", tur: " NTU", tds: " µS/cm" };
 
@@ -46,7 +45,7 @@ export type HistoryPage = StationOverview & {
   entries: HistoryEntry[];
   nextCursor: number | null;
 };
-export type HistoryResponse = HistoryPage & { canDelete: boolean };
+export type HistoryResponse = HistoryPage;
 
 export function distanceMeters(a: Coordinates, b: Coordinates) {
   const radians = Math.PI / 180;
