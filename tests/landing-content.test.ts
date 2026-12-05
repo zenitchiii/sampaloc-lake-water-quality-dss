@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hero, photo, faqs, method, limitations, contact } from "../lib/landing-content.ts";
 
 test("hero uses the full thesis title with the highlighted clause", () => {
-  assert.equal(hero.eyebrow, "BS Computer Engineering thesis · LSPU Santa Cruz");
+  assert.equal(hero.eyebrow, "BS Computer Engineering research · LSPU Santa Cruz");
   assert.equal(hero.highlight, "Dissolved Oxygen via Regression");
   assert.ok(hero.before.endsWith("Modeling of"));
   assert.ok(hero.after.startsWith("for Decision Support System"));

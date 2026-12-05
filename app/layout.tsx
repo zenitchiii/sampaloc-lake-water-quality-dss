@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Sampaloc Lake Water Quality Monitoring",
-  description: "Sampaloc Lake water quality monitoring and dissolved oxygen prediction thesis prototype.",
+  description: "Sampaloc Lake water quality monitoring and dissolved oxygen prediction research prototype.",
 };
 
 export const viewport: Viewport = {

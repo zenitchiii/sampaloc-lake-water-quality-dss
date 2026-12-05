@@ -12,7 +12,7 @@ export const nav = {
 };
 
 export const hero = {
-  eyebrow: "BS Computer Engineering thesis · LSPU Santa Cruz",
+  eyebrow: "BS Computer Engineering research · LSPU Santa Cruz",
   before: "Development of an IoT-based Water Quality Monitoring System Using Multivariate Predictive Modeling of",
   highlight: "Dissolved Oxygen via Regression",
   after: "for Decision Support System of Sampaloc Lake",
@@ -72,7 +72,7 @@ export const limitations = [
   "One prototype visits fixed stations, so visits are not simultaneous.",
   "Reference ranges are provisional and do not rate the whole lake.",
   "Dissolved oxygen is a model output, not a direct measurement.",
-  "This is a student thesis, not an official monitoring service.",
+  "This is a student research project, not an official monitoring service.",
 ];
 
 export const team = {
@@ -103,7 +103,7 @@ export const faqs = [
   },
   {
     question: "Is this an official monitoring service?",
-    answer: "No. This is a BS Computer Engineering student thesis at LSPU Santa Cruz building on the Palconan et al. (2026) IoT prototype. All readings, provisional reference ranges, and experimental forecasts are supplementary decision-support information only.",
+    answer: "No. This is a BS Computer Engineering student research project at LSPU Santa Cruz building on the Palconan et al. (2026) IoT prototype. All readings, provisional reference ranges, and experimental forecasts are supplementary decision-support information only.",
   },
 ];
 
@@ -115,7 +115,7 @@ export const contact = {
   facebook: "Jomari Silvestre",
 };
 
-export const footer = "LSPU Santa Cruz · Student thesis · Supplementary information only.";
+export const footer = "LSPU Santa Cruz · Student research · Supplementary information only.";
 
 export const headings = {
   background: "One lake. Five parameters. A clearer view.",
