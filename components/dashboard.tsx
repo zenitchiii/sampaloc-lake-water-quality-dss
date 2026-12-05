@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useRef, useState, ViewTransition,
 import { PARAMETERS as P, PARAMETER_KEYS } from "../lib/mock-data";
 import type { FirebaseResult } from "../lib/firebase-reading";
 import Rail from "./rail";
+import BrandLogo from "./brand-logo";
 import ReadingStatus from "./reading-status";
 import StationHistory from "./station-history";
 import StationMap from "./station-map";
@@ -80,7 +81,7 @@ export default function Dashboard({ children, source }: { children: ReactNode; s
   return <State.Provider value={{ source, device, go }}>
     <div className="dashboard-page">
       <div className="panel"><header>
-        <Link href="/" className="logo" aria-label="Sampaloc Lake — landing page"><i />Sampaloc Lake</Link>
+        <Link href="/" className="logo" aria-label="Sampaloc Lake Water Quality Monitoring — landing page"><i aria-hidden="true"><BrandLogo /></i><span>Sampaloc Lake Water Quality Monitoring</span></Link>
         <nav aria-label="Pages" ref={nav}><span className="dot" aria-hidden="true" />
           {navigation.map((item) => <Link key={item.page} href={href(item.page)} className={page === item.page ? "on" : undefined} aria-current={page === item.page ? "page" : undefined} aria-label={item.label} title={item.label}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.icon}</svg>

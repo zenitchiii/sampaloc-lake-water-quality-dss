@@ -1,5 +1,5 @@
 export const nav = {
-  brand: "Sampaloc Lake",
+  brand: "Sampaloc Lake Water Quality Monitoring",
   links: [
     { label: "Background", href: "#background" },
     { label: "Method", href: "#method" },
@@ -87,23 +87,23 @@ export const team = {
 export const faqs = [
   {
     question: "What does the dashboard show?",
-    answer: "The dashboard shows the latest sensor values and a history of saved readings.",
+    answer: "It shows the latest readings from five water-quality sensors (DO, temperature, pH, turbidity, and TDS/EC), a 3D map of Sampaloc Lake, timestamped sensor history with charts, an experimental 2-hour DO forecast, and the regression model details.",
   },
   {
     question: "Are the readings live?",
-    answer: "No. Readings appear after the device uploads them, and each station shows its own last-monitoring time.",
+    answer: "Near-real time. The floating buoy cycles through its probes and uploads to Firebase, and our server polls for changed readings every 15 seconds. The dashboard shows the collector status and capture time in Philippine Time (PHT).",
   },
   {
     question: "What does \"predicted DO\" mean?",
-    answer: "It is a regression estimate of dissolved oxygen from temperature, pH, turbidity, and TDS, not a direct sensor reading.",
+    answer: "It is an experimental 2-hour-ahead dissolved oxygen forecast from a Ridge multiple linear regression model using recent DO, pH, temperature, turbidity, TDS/EC, time of day, and 15-minute trends (valid for 9:00 AM–2:00 PM PHT inputs). It is shown beside a persistence baseline and is not a direct sensor reading.",
   },
   {
     question: "Can I download the data?",
-    answer: "You can browse saved readings on the History page and download an Excel file there.",
+    answer: "Yes. Open the History page, filter by date (Today, Pick a date, or All) or station, and click Download Excel to export every matching snapshot with PHT timestamps and measurement units.",
   },
   {
     question: "Is this an official monitoring service?",
-    answer: "No. It is a student thesis project, and the information is supplementary only.",
+    answer: "No. This is a BS Computer Engineering student thesis at LSPU Santa Cruz building on the Palconan et al. (2026) IoT prototype. All readings, provisional reference ranges, and experimental forecasts are supplementary decision-support information only.",
   },
 ];
 
