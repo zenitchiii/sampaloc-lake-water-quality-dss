@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { gpsTrackingEnabled } from "../../../../lib/firebase-source.ts";
 import { historyStore } from "../../../../lib/station-collector.ts";
-import { CAPTURE_UNITS, parseStationFilter, stationLabel } from "../../../../lib/station-history.ts";
+import { CAPTURE_UNITS, parseHistoryRange, parseStationFilter, stationLabel } from "../../../../lib/station-history.ts";
 
 export const runtime = "nodejs";
 const noStore = { "Cache-Control": "no-store" };
@@ -41,8 +41,10 @@ function addSheet(workbook: ExcelJS.Workbook, index: number, locations: boolean)
 }
 
 export async function GET(request: Request) {
-  const station = parseStationFilter(new URL(request.url).searchParams.get("station"));
-  if (station === null) {
+  const params = new URL(request.url).searchParams;
+  const station = parseStationFilter(params.get("station"));
+  const { range, invalid } = parseHistoryRange(params);
+  if (station === null || invalid) {
     return Response.json({ error: "Invalid history filter." }, { status: 400, headers: noStore });
   }
   try {
@@ -54,7 +56,7 @@ export async function GET(request: Request) {
     const workbook = new ExcelJS.Workbook();
     let sheetNumber = 1;
     let sheet = addSheet(workbook, sheetNumber, locations);
-    for await (const entry of store.readingsForExport(station, locations)) {
+    for await (const entry of store.readingsForExport(station, locations, range)) {
       if (sheet.rowCount === 1_048_576) sheet = addSheet(workbook, ++sheetNumber, locations);
       const reading = entry.reading;
       // Excel has no timezone on date cells, so encode the Philippine wall time.

@@ -133,7 +133,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.dashboard-page .history-toolbar select { min-width: 180px; }
+.dashboard-page .history-toolbar select, .dashboard-page .history-toolbar input[type="date"] { min-width: 180px; }
 .dashboard-page .history-toolbar .history-download { margin-top: 0; }
 .dashboard-page .history-export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .dashboard-page .history-filters { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -141,6 +141,7 @@
 .dashboard-page .history-trend h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .dashboard-page .history-trend .muted-note { margin: 4px 0 12px; }
 .dashboard-page .chart-legend .legend-point { width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+.dashboard-page .chart-normal-band { fill: var(--ort); opacity: .6; }
 .dashboard-page .history-pagination { align-items: center; justify-content: flex-end; margin-top: 14px; }
 .dashboard-page .history-pagination .btn { margin-top: 0; }
 .dashboard-page .history-table-wrap { overflow-x: auto; margin-top: 16px; }
@@ -195,7 +196,8 @@
 .dashboard-page .station-map-actions .btn { display: inline-flex; align-items: center; margin-top: 0; box-sizing: border-box; }
 .dashboard-page .chip.experimental { background: var(--ort); color: #8a3d00; }
 .dashboard-page .forecast-box { background: var(--in); border-radius: 14px; padding: 14px; margin-top: 14px; }
-.dashboard-page .forecast-value { display: block; font-size: 34px; font-weight: 500; line-height: 1.15; }
+.dashboard-page .forecast-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 34px; font-weight: 500; line-height: 1.15; }
+.dashboard-page .forecast-delta { color: var(--or); font-size: 13px; font-weight: 600; }
 .dashboard-page .forecast-detail { display: grid; gap: 6px; margin-top: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .dashboard-page .forecast-detail span { display: flex; justify-content: space-between; gap: 10px; }
 .dashboard-page .forecast-detail b { font-weight: 500; color: var(--mu); }

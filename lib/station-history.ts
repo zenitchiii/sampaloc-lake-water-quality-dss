@@ -20,6 +20,15 @@ export type HistoryEntry = {
   reading: FirebaseReading;
 };
 export type StationFilter = "all" | "unassigned" | number;
+export type HistoryRange = { from: number; to: number };
+
+export function parseHistoryRange(params: URLSearchParams): { range?: HistoryRange; invalid: boolean } {
+  if (!params.has("from") && !params.has("to")) return { invalid: false };
+  if (!params.has("from") || !params.has("to")) return { invalid: true };
+  const from = Number(params.get("from")), to = Number(params.get("to"));
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) return { invalid: true };
+  return { invalid: false, range: { from, to } };
+}
 
 export function positiveId(value: string): number | null {
   const id = Number(value);

@@ -14,6 +14,7 @@ import { useForecast } from "./use-forecast";
 import type { MapPreview } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel } from "../lib/station-history";
 import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
+import model from "../lib/models/do-model-v1.json";
 import "../app/dashboard.css";
 
 type Page = "home" | "history" | "prediction" | "regression";
@@ -133,13 +134,21 @@ function useDeviceReading(source: DashboardSource): DeviceResult {
 function ForecastBox() {
   const { source } = useDashboard();
   const result = useForecast(source.kind === "firebase");
+  if (result && !result.ok && result.reason.startsWith("Forecast is validated only")) return <div className="forecast-box">
+    <span className="lbl">Predicted DO · experimental</span>
+    <p className="muted-note" role="status">Forecasts resume at 9:00 AM PHT.</p>
+  </div>;
   if (!result || !result.ok) return <div className="forecast-box">
     <span className="lbl">Predicted DO · experimental</span>
     <p className="muted-note" role="status">{result?.reason ?? "Loading forecast…"}</p>
   </div>;
+  const delta = result.forecast - result.persistence;
   return <div className="forecast-box">
     <span className="lbl">Predicted DO · experimental</span>
-    <span className="forecast-value">{result.forecast.toFixed(2)}<small> mg/L</small></span>
+    <span className="forecast-value">{result.forecast.toFixed(2)}<small> mg/L</small>
+      <ReadingStatus parameter="do" value={result.forecast} />
+      <span className="forecast-delta">{delta >= 0 ? "+" : ""}{delta.toFixed(2)} mg/L</span>
+    </span>
     <div className="forecast-detail">
       <span><b>Target</b> {formatCaptureTime(result.targetTime)}</span>
       <span><b>Persistence</b> {result.persistence.toFixed(2)} mg/L</span>
@@ -155,6 +164,10 @@ export function HomeView({ preview }: { preview: MapPreview }) {
   const gpsTracking = source.kind === "firebase" && source.gpsTracking;
   const { page, failed } = useStationHistory("all", undefined, live);
   const recent = page?.entries.slice(0, 8) ?? [];
+  const collectionStatus = page?.collection.status;
+  const freshness = collectionStatus === "collecting" ? "Collector active" : collectionStatus === "interrupted" ? "Collector stale"
+    : collectionStatus === "waiting" ? "Collector waiting" : "Checking collector";
+  const lastPollAt = page?.collection.lastPollAt;
   return <>
     <div className="page-intro"><h1>Overview</h1></div>
     <div className="g overview-grid">
@@ -168,6 +181,7 @@ export function HomeView({ preview }: { preview: MapPreview }) {
               detail={<ReadingStatus parameter={key} value={value} />} />;
           })}</div>
           : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+        {live && <p className="muted-note" role="status">{freshness}{lastPollAt != null ? ` · last checked ${formatCaptureTime(lastPollAt)} PHT` : ""}</p>}
         <ForecastBox />
         {live && <button className="btn" onClick={() => go("history")}>Open history</button>}
       </Card>
@@ -199,7 +213,28 @@ export function PredictionView() {
 }
 
 export function RegressionView() {
-  return <UnavailableView title="Regression" message="Coefficients and validation metrics are pending a fitted model and evaluation results." />;
+  return <>
+    <div className="page-intro"><h1>Regression</h1><span className="chip experimental">Experimental · unvalidated</span></div>
+    <Card>
+      <span className="lbl">Fitted model</span>
+      <div className="rows">
+        <Row label="Version" value={model.version} />
+        <Row label="Training data" value={`${model.trainedOn.days} days · ${model.trainedOn.pairs} pairs`} />
+        <Row label="Intercept" value={model.intercept.toFixed(4)} />
+      </div>
+      <span className="lbl">Feature coefficients</span>
+      <div className="rows">
+        {model.features.map((feature, index) => <Row key={feature} label={feature} value={model.coef[index].toFixed(4)} />)}
+      </div>
+      <span className="lbl">Leave-one-day-out evaluation</span>
+      <div className="rows">
+        <Row label="Model RMSE" value={`${model.trainedOn.lodoRMSE.toFixed(2)} mg/L`} />
+        <Row label="Persistence RMSE" value={`${model.trainedOn.persistenceRMSE.toFixed(3)} mg/L`} />
+        <Row label="Days beating persistence" value={model.trainedOn.beatsPersistenceDays} />
+      </div>
+      <p className="model-details">Experimental and unvalidated. The artifact estimates the two-hour change in dissolved oxygen; coefficients apply to standardized features and are not directly comparable across units.</p>
+    </Card>
+  </>;
 }
 
 function UnavailableView({ title, message }: { title: string; message: string }) {

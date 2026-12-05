@@ -4,7 +4,7 @@ import { useState } from "react";
 import InteractiveChart from "./interactive-chart";
 import ReadingStatus from "./reading-status";
 import { useStationHistory } from "./use-station-history";
-import { PARAMETERS, PARAMETER_KEYS, type Parameter } from "../lib/mock-data";
+import { PARAMETERS, PARAMETER_KEYS, dateBounds, dateInput, type Parameter } from "../lib/mock-data";
 import { formatCoordinates, mapPointLink } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel, type GpsStatus, type StationFilter } from "../lib/station-history";
 import { formatCaptureTime } from "../lib/pht-time";
@@ -23,7 +23,12 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
   const parameterName = parameter === "tds" ? "TDS (EC)" : PARAMETERS[parameter].n;
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
-  const { page, stations, failed, key } = useStationHistory(station, cursors.at(-1));
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "pick">("today");
+  const today = dateInput(Date.now());
+  const [pickedDate, setPickedDate] = useState(today);
+  const bounds = dateFilter === "all" ? null : dateBounds(dateFilter === "today" ? today : pickedDate, dateFilter === "today" ? today : pickedDate);
+  const range = bounds ? { from: bounds[0], to: bounds[1] } : undefined;
+  const { page, stations, failed, key } = useStationHistory(station, cursors.at(-1), !(dateFilter === "pick" && !bounds), range);
   const entries = page?.entries ?? [];
   const points = [...entries].reverse();
   const mixedStations = gpsTracking && new Set(points.map((entry) => entry.stationId)).size > 1;
@@ -42,6 +47,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
     setDownloadError(false);
     try {
       const query = new URLSearchParams({ station: String(station) });
+      if (range) { query.set("from", String(range.from)); query.set("to", String(range.to)); }
       const response = await fetch(`/api/history/export?${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Export failed");
       const url = URL.createObjectURL(await response.blob());
@@ -83,6 +89,16 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
               {PARAMETER_KEYS.map((key) => <option key={key} value={key}>{key === "tds" ? "TDS (EC)" : PARAMETERS[key].n}</option>)}
             </select>
           </div>
+          <div>
+            <label htmlFor="history-date">Date</label>
+            <select id="history-date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value as "all" | "today" | "pick"); setCursors([]); }}>
+              <option value="all">All dates</option>
+              <option value="today">Today</option>
+              <option value="pick">Pick date</option>
+            </select>
+            {dateFilter === "pick" && <input type="date" aria-label="Pick date" value={pickedDate} max={today}
+              onChange={(event) => { setPickedDate(event.target.value); setCursors([]); }} />}
+          </div>
         </div>
         <div className="history-export-actions">
           {collection?.lastPollAt && <p className="muted-note">Last checked {formatCaptureTime(collection.lastPollAt)} PHT</p>}
@@ -90,6 +106,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
             onClick={() => void downloadExcel()}>{downloading ? "Preparing Excel…" : "Download Excel"}</button>
         </div>
       </div>
+      {dateFilter === "pick" && !bounds && <p className="muted-note" role="status">Choose a valid date.</p>}
       {downloadError && <p className="muted-note" role="status">Could not download the Excel file. Try again.</p>}
       {entries.length > 0 ? <>
         <section className="history-trend" aria-labelledby="history-trend">

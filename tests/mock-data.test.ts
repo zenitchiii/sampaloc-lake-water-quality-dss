@@ -36,3 +36,12 @@ test("chart inspection finds the nearest timestamp with irregular visit interval
   assert.equal(nearestPoint(times, 105), 0);
 });
 
+test("chart shades the selected parameter's normal range behind the readings", () => {
+  const source = readFileSync(new URL("../components/interactive-chart.tsx", import.meta.url), "utf8");
+  assert.match(source, /chart-normal-band/);
+  assert.match(source, /y\(p\.hi\)/);
+  assert.match(source, /y\(p\.lo\)/);
+  const css = readFileSync(new URL("../app/dashboard.css", import.meta.url), "utf8");
+  assert.match(css, /\.chart-normal-band/);
+});
+

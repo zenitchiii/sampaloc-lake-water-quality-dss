@@ -42,6 +42,7 @@ export default function InteractiveChart({
   const start = timestamps[0], end = timestamps[timestamps.length - 1];
   const x = (index: number) => left + (end === start ? .5 : (timestamps[index] - start) / (end - start)) * (right - left);
   const y = (value: number) => bottom - (value - low) / (high - low || 1) * (bottom - top);
+  const bandTop = Math.max(top, y(p.hi)), bandBottom = Math.min(bottom, y(p.lo));
   const connected = (index: number, neighbor: number) => values[neighbor] != null &&
     Math.abs(timestamps[index] - timestamps[neighbor]) <= MAX_COLLECTION_GAP_MS;
   const line = pointsOnly ? "" : values.map((value, index) => value === null ? "" :
@@ -56,6 +57,7 @@ export default function InteractiveChart({
   return <div className="interactive-chart">
     <div className="chart-legend">
       <span><i className={pointsOnly ? "legend-point" : "legend-line"} />Captured reading{suffix ? ` (${suffix.trim()})` : ""}</span>
+      <span><i className="legend-band" />Normal range</span>
     </div>
     <svg ref={ref} className="cv" viewBox={`0 0 ${width} ${height}`} role="img" tabIndex={0}
       aria-label={`${label}. Hover or tap for values. Use left and right arrows to inspect readings.`}
@@ -74,6 +76,7 @@ export default function InteractiveChart({
         else setActive(Math.max(0, Math.min(values.length - 1, (index ?? 0) + (event.key === "ArrowRight" ? 1 : -1))));
       }}>
       <g key={`plot-${revealKey}`} className="chart-plot">
+        {bandBottom > bandTop && <rect className="chart-normal-band" x={left} y={bandTop} width={right - left} height={bandBottom - bandTop} />}
         {Array.from({ length: 5 }, (_, tick) => low + (high - low) * tick / 4).map((value) => <g key={value}>
           <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--ln)" />
           <text x="2" y={y(value) + 4} fill="var(--mu)" fontSize="11">{axisNumber.format(value)}</text>

@@ -35,3 +35,36 @@ test("dashboard Home shows the same forecast box", () => {
   assert.match(source, /useForecast\(source\.kind === ["']firebase["']\)/);
   assert.match(read("../app/dashboard.css"), /\.dashboard-page \.forecast-box/);
 });
+
+test("regression page shows the fitted artifact and the LODO comparison", () => {
+  const source = dashboard();
+  assert.match(source, /import model from ["'][^"']*do-model-v1\.json["']/);
+  const view = source.match(/export function RegressionView\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.doesNotMatch(view, /UnavailableView/);
+  assert.match(view, /model\.version/);
+  assert.match(view, /model\.features\.map/);
+  assert.match(view, /model\.coef/);
+  assert.match(view, /lodoRMSE/);
+  assert.match(view, /persistenceRMSE/);
+  assert.match(view, /unvalidated/i);
+});
+
+test("forecast box badges the predicted DO and shows its delta against persistence", () => {
+  const view = dashboard().match(/function ForecastBox\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(view, /<ReadingStatus parameter=["']do["'] value=\{result\.forecast\}/);
+  assert.match(view, /result\.forecast - result\.persistence/);
+  assert.match(view, /forecast-delta/);
+});
+
+test("off-hours forecast gives a resume time instead of an error", () => {
+  const view = dashboard().match(/function ForecastBox\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(view, /Forecasts resume at 9:00 AM PHT/);
+  assert.match(view, /validated only/);
+});
+
+test("overview shows collector freshness beside the live clock", () => {
+  const view = dashboard().match(/export function HomeView\([\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(view, /Collector active/);
+  assert.match(view, /Collector (stale|waiting|idle)/);
+  assert.match(view, /last checked/);
+});

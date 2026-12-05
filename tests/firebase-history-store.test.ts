@@ -100,6 +100,19 @@ test("readingsForExport does not skip snapshots across 500-row batch boundaries"
   assert.equal(exported.at(-1), 1);
 });
 
+test("history and export apply the requested time range", async () => {
+  const { impl } = fakeFetch();
+  const s = store(impl);
+  const day = 86_400_000;
+  for (let i = 0; i < 5; i++) await s.capture({ ...water, do: i }, null, i * day);
+  const range = { from: day, to: 3 * day + 1 };
+  const history = await s.history("all", null, 4 * day, true, range);
+  assert.deepEqual(history.entries.map((entry) => entry.reading.do), [3, 2, 1]);
+  const exported: (number | null)[] = [];
+  for await (const entry of s.readingsForExport("all", false, range)) exported.push(entry.reading.do);
+  assert.deepEqual(exported, [3, 2, 1]);
+});
+
 test("station assignment on one store instance does not leak into another store", async () => {
   const first = fakeFetch();
   const s1 = store(first.impl);

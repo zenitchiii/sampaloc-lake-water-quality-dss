@@ -2,7 +2,7 @@ import { firebaseRequest } from "./firebase-source.ts";
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
 import {
   COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, MAX_COLLECTION_GAP_MS, STATION_DWELL_MS, STATION_RADIUS_METERS,
-  distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type Station, type StationFilter, type StationOverview,
+  distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type HistoryRange, type Station, type StationFilter, type StationOverview,
 } from "./station-history.ts";
 
 type ObservedPosition = { coordinates: Coordinates; firstSeenAt: number; hasChanged: boolean };
@@ -88,6 +88,10 @@ export class FirebaseHistoryStore {
 
   private stations(state: CollectorState): Station[] {
     return Object.values(state.stations).sort((a, b) => a.id - b.id);
+  }
+
+  private inRange(snapshot: Snapshot, range?: HistoryRange) {
+    return !range || (snapshot.capturedAt >= range.from && snapshot.capturedAt < range.to);
   }
 
   private async load(before: number | null, limit: number): Promise<{ id: number; snapshot: Snapshot }[]> {
@@ -219,14 +223,14 @@ export class FirebaseHistoryStore {
     };
   }
 
-  async history(filter: StationFilter, before: number | null, now: number, includeLocations = true): Promise<HistoryPage> {
+  async history(filter: StationFilter, before: number | null, now: number, includeLocations = true, range?: HistoryRange): Promise<HistoryPage> {
     const found: HistoryEntry[] = [];
     let cursor = before;
     while (found.length <= PAGE_SIZE) {
       const rows = await this.load(cursor, 50);
       if (!rows.length) break;
       for (const { id, snapshot } of rows) {
-        if (this.matches(id, snapshot, filter)) found.push(toEntry(id, snapshot, includeLocations));
+        if (this.inRange(snapshot, range) && this.matches(id, snapshot, filter)) found.push(toEntry(id, snapshot, includeLocations));
         if (found.length > PAGE_SIZE) break;
       }
       cursor = rows.at(-1)!.id;
@@ -239,13 +243,13 @@ export class FirebaseHistoryStore {
     };
   }
 
-  async *readingsForExport(filter: StationFilter, includeLocations: boolean): AsyncIterableIterator<HistoryEntry> {
+  async *readingsForExport(filter: StationFilter, includeLocations: boolean, range?: HistoryRange): AsyncIterableIterator<HistoryEntry> {
     let cursor: number | null = null;
     while (true) {
       const rows = await this.load(cursor, 500);
       if (!rows.length) return;
       for (const { id, snapshot } of rows) {
-        if (this.matches(id, snapshot, filter)) yield toEntry(id, snapshot, includeLocations);
+        if (this.inRange(snapshot, range) && this.matches(id, snapshot, filter)) yield toEntry(id, snapshot, includeLocations);
       }
       cursor = rows.at(-1)!.id;
     }
