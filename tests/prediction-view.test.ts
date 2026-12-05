@@ -47,6 +47,9 @@ test("regression page shows the fitted artifact and the LODO comparison", () => 
   assert.match(view, /lodoRMSE/);
   assert.match(view, /persistenceRMSE/);
   assert.match(view, /unvalidated/i);
+  assert.match(view, /coef-chart/);
+  assert.match(source, /Dissolved oxygen \(5-min avg\)/);
+  assert.match(source, /Temperature \(°C\)/);
 });
 
 test("forecast box badges the predicted DO and shows its delta against persistence", () => {

@@ -202,3 +202,4 @@
 .dashboard-page .forecast-detail span { display: flex; justify-content: space-between; gap: 10px; }
 .dashboard-page .forecast-detail b { font-weight: 500; color: var(--mu); }
 .dashboard-page .forecast-note { display: block; margin-top: 10px; color: var(--mu); font-size: 11px; }
+.dashboard-page .coef-chart { display: block; width: 100%; height: auto; margin: 8px 0 14px; }

@@ -212,7 +212,25 @@ export function PredictionView() {
   </>;
 }
 
+const FEATURE_LABELS: Record<string, string> = {
+  DO_sm: "Dissolved oxygen (5-min avg)",
+  DO: "Dissolved oxygen",
+  pH: "pH",
+  Temp: "Temperature (°C)",
+  NTU: "Turbidity (NTU)",
+  TDS: "TDS / EC (µS/cm)",
+  hour: "Time of day (hour)",
+  dDO15: "15-min DO change",
+  dT15: "15-min temperature change",
+};
+
+const featureLabel = (feature: string) => FEATURE_LABELS[feature] ?? feature;
+
 export function RegressionView() {
+  const maxAbs = Math.max(...model.coef.map((value) => Math.abs(value)), 0.01);
+  const rowH = 28, padY = 10, labelW = 190, valW = 64, barArea = 340, width = labelW + barArea + valW;
+  const zeroX = labelW + barArea / 2, halfBar = barArea / 2 - 8;
+  const height = padY * 2 + model.features.length * rowH;
   return <>
     <div className="page-intro"><h1>Regression</h1><span className="chip experimental">Experimental · unvalidated</span></div>
     <Card>
@@ -223,8 +241,26 @@ export function RegressionView() {
         <Row label="Intercept" value={model.intercept.toFixed(4)} />
       </div>
       <span className="lbl">Feature coefficients</span>
+      <svg className="coef-chart" viewBox={`0 0 ${width} ${height}`} role="img"
+        aria-label="Standardized regression coefficients by feature">
+        <line x1={zeroX} x2={zeroX} y1={padY} y2={height - padY} stroke="var(--ln)" strokeDasharray="3 3" />
+        {model.features.map((feature, index) => {
+          const coef = model.coef[index];
+          const y = padY + index * rowH;
+          const barW = (Math.abs(coef) / maxAbs) * halfBar;
+          const x = coef >= 0 ? zeroX : zeroX - barW;
+          return <g key={feature}>
+            <text x={labelW - 10} y={y + 18} textAnchor="end" fill="var(--tx)" fontSize="12">{featureLabel(feature)}</text>
+            <rect x={x} y={y + 6} width={Math.max(2, barW)} height={14} rx="3"
+              fill={coef >= 0 ? "var(--or)" : "var(--tx)"} fillOpacity={coef >= 0 ? 1 : 0.45} />
+            <text x={labelW + barArea + 8} y={y + 18} fill="var(--mu)" fontSize="11">
+              {`${coef >= 0 ? "+" : ""}${coef.toFixed(4)}`}
+            </text>
+          </g>;
+        })}
+      </svg>
       <div className="rows">
-        {model.features.map((feature, index) => <Row key={feature} label={feature} value={model.coef[index].toFixed(4)} />)}
+        {model.features.map((feature, index) => <Row key={feature} label={featureLabel(feature)} value={`${model.coef[index] >= 0 ? "+" : ""}${model.coef[index].toFixed(4)}`} />)}
       </div>
       <span className="lbl">Leave-one-day-out evaluation</span>
       <div className="rows">
