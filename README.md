@@ -2,11 +2,11 @@
 
 ![Sampaloc Lake, San Pablo City](public/images/sampaloc-lake.jpg)
 
-# Sampaloc Lake Water Quality DSS
+# Sampaloc Lake Water Quality Monitoring
 
 **Development of an IoT-based Water Quality Monitoring System Using Multivariate Predictive Modeling of Dissolved Oxygen via Regression for Decision Support System of Sampaloc Lake**
 
-A public landing page and read-only dashboard for a BS Computer Engineering thesis at LSPU Santa Cruz. It pairs an IoT sensor prototype on Sampaloc Lake with a station-based monitoring website and a regression estimate of dissolved oxygen.
+A public landing page and read-only dashboard for a BS Computer Engineering student research project at LSPU Santa Cruz. It pairs a solar-powered IoT buoy on Sampaloc Lake with a station-based monitoring website, an experimental 2-hour dissolved oxygen regression forecast, and an interactive 3D prototype viewer.
 
 [Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Configuration](#configuration) · [Data](#data) · [Firmware](#firmware) · [Team](#team)
 
@@ -16,8 +16,9 @@ A public landing page and read-only dashboard for a BS Computer Engineering thes
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tests](https://img.shields.io/badge/tests-node%3Atest-6A737D)](https://nodejs.org/api/test.html)
-[![Project type](https://img.shields.io/badge/project-student%20thesis-8A2BE2)](#overview)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)](https://threejs.org)
+[![Tests](https://img.shields.io/badge/tests-72%20passing-339933)](https://nodejs.org/api/test.html)
+[![Project type](https://img.shields.io/badge/project-student%20research-8A2BE2)](#overview)
 
 ## Table of contents
 
@@ -38,21 +39,21 @@ A public landing page and read-only dashboard for a BS Computer Engineering thes
 
 ## Overview
 
-Sampaloc Lake in San Pablo City experienced a fish kill in January 2021, and dissolved oxygen changes daily. This project monitors five water-quality parameters and estimates dissolved oxygen from the other readings using multiple linear regression. The website is a decision-support aid for the San Pablo City LGU — it is supplementary information from a student thesis, not an official monitoring service.
+Sampaloc Lake in San Pablo City experienced a fish kill in January 2021, and dissolved oxygen changes daily. Building on the floating IoT monitoring buoy developed by Palconan, Patriarca, & Uy (2026), this project tracks five water-quality parameters in near-real time and forecasts dissolved oxygen two hours ahead using Ridge multiple linear regression. The website is a decision-support aid for the San Pablo City LGU — it is supplementary information from a student research project, not an official monitoring service.
 
-The app has a public landing page and four read-only dashboard views. Sensor ingestion happens outside the website's write permissions. The landing page includes a credited lake photograph, an intended-system flow diagram, and the four student researchers.
+The app has a public landing page and five read-only dashboard views. Sensor ingestion happens outside the browser's write permissions via a persistent server-side collector.
 
 ## Features
 
-- **Landing page** — study background, method, parameter reference ranges, team, FAQs, and contact, with responsive navigation.
-- **Home dashboard** — latest stored readings with range badges, experimental 2-hour DO forecast box, recent DO captures rail, and a 3D lake map.
-- **History** — station (when GPS tracking is enabled) and parameter filters, an interactive timestamped chart, paginated log, and **Download Excel** for all snapshots matching the filter.
-- **DO prediction** — experimental 2-hour-ahead DO forecast with persistence baseline and target time (valid for 9:00 AM–2:00 PM PHT inputs).
-- **Regression** — placeholder awaiting final validated model coefficients, R²/RMSE, and correlations.
+- **Landing page (`/`)** — study background, objectives, method, parameter reference ranges, live-polling sensor rail, Sampaloc Lake map, team, FAQs, contact, and institutional footer.
+- **Overview (`/dashboard`)** — latest stored readings with provisional range badges (`Below Normal` / `Normal` / `Above Normal`), collector status, experimental 2-hour DO forecast box, recent DO captures rail, and a 3D lake map.
+- **History (`/dashboard/history`)** — date (`Today`, `Pick a date`, `All`), station (when GPS tracking is enabled), and parameter filters, an interactive range-shaded chart, paginated log, and **Download Excel** (`.xlsx`) for all matching snapshots.
+- **DO prediction (`/dashboard/prediction`)** — experimental 2-hour-ahead Ridge regression DO forecast compared against a persistence baseline (valid for 9:00 AM–2:00 PM PHT inputs).
+- **Regression (`/dashboard/regression`)** — interactive ±2σ DO response trend chart by feature, animated standardized Ridge regression coefficients, leave-one-day-out (LODO) comparison metrics, and model version metadata.
+- **3D Prototype (`/dashboard/prototype`)** — interactive Three.js WebGL model of the floating buoy with openable hinged solar lid, live-reading 20×4 LCD texture, exploded view, toggleable lake water, clickable component inspector, and hardware pin / CHEMPRO lab accuracy table.
 - **Live or offline data** — previews a bundled Firebase export by default; enable live reads with environment variables.
 - **Automatic sensor history** — the Node server polls Firebase every 15 seconds and appends changed snapshots to the history Firebase Realtime Database, even with no browser open.
-- **Optional GPS stations** — group captures into stations by GPS dwell time and distance when enabled.
-- **3D station map** — OpenFreeMap + MapLibre GL JS, tilted with 3D buildings where the basemap has them; no API key needed.
+- **Optional GPS stations** — groups captures into stations by GPS dwell time and distance when enabled.
 
 ## Tech stack
 
@@ -60,9 +61,10 @@ The app has a public landing page and four read-only dashboard views. Sensor ing
 |---|---|
 | Framework | Next.js 16 (App Router) |
 | UI | React 19, TypeScript 5.9, native CSS design tokens |
-| Charts and maps | Custom SVG/canvas charts, MapLibre GL JS, OpenFreeMap |
+| Charts, maps & 3D | Custom SVG/canvas charts, MapLibre GL JS + OpenFreeMap, Three.js (WebGL) |
 | Storage | Firebase Realtime Database (device read-only + server-side history DB) |
-| Export | exceljs |
+| Export | `exceljs` |
+| ML training | Python (`ml/`) → versioned JSON artifacts (`lib/models/`) |
 | Tests | `node:test` with TypeScript stripping |
 
 ## Getting started
@@ -74,15 +76,16 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Stop the server with Ctrl+C in its terminal.
+Open [localhost:3000](http://localhost:3000). Stop the server with `Ctrl+C` in its terminal.
 
 | Page | Route |
 |---|---|
 | Landing | `/` |
-| Home | `/dashboard` |
+| Overview | `/dashboard` |
 | History | `/dashboard/history` |
 | DO prediction | `/dashboard/prediction` |
 | Regression | `/dashboard/regression` |
+| 3D Prototype | `/dashboard/prototype` |
 
 ## Configuration
 
@@ -101,9 +104,9 @@ Keep firmware credentials out of the web configuration.
 
 ### Firebase data contract
 
-The dashboard previews the included Firebase export by default. With `FIREBASE_DATABASE_URL` set, the app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record about every 15 seconds.
+The dashboard previews the included Firebase export by default. With `FIREBASE_DATABASE_URL` set, the app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record every 15 seconds.
 
-Firebase overwrites one record. `SystemStatus` is the probe cycle stage. `An_Val0`, `An_Val1`, and `An_Val3` hold pH, dissolved oxygen, and turbidity (NTU) respectively; `An_Raw2` holds the raw TDS probe reading calibrated to electrical conductivity (µS/cm) in `lib/firebase-reading.ts`; `DS18_TempC` holds temperature (°C).
+Firebase overwrites one record. `SystemStatus` is the probe cycle stage. `An_Val0`, `An_Val1`, and `An_Val3` hold pH, dissolved oxygen (mg/L), and turbidity (NTU) respectively; `An_Raw2` holds the raw TDS probe reading calibrated to electrical conductivity (µS/cm) in `lib/firebase-reading.ts`; `DS18_TempC` holds temperature (°C).
 
 Reference ranges shown in the UI are provisional inputs, not an official safety standard:
 
@@ -113,17 +116,17 @@ Reference ranges shown in the UI are provisional inputs, not an official safety 
 | Temperature | °C | 25–32 |
 | pH | — | 6.5–8.5 |
 | Turbidity | NTU | 1–50 |
-| TDS | µS/cm | 50–800 |
+| TDS (EC) | µS/cm | 50–800 |
 
 ### Sensor history
 
-**Download Excel** on History exports all snapshots matching the station filter across every page, with Philippine capture times, measurement units, and blank cells for unavailable readings. The collector records value changes in Firebase Realtime Database while the server runs, even with the browser closed. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page and graphs the selected parameter. The graph breaks at unavailable readings and when more than 45 seconds pass between saved captures.
+**Download Excel** on History exports all snapshots matching the active date and station filter across every page, with Philippine Time (PHT) timestamps, measurement units, and blank cells for unavailable readings. The collector records value changes in Firebase Realtime Database while the server runs, even with the browser closed. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page and graphs the selected parameter with normal-range shading.
 
-Snapshots are stored under `/LSPU_WATER_QUALITY/History/<device-host>/` and read server-side with the database secret. There is no local SQLite file and no snapshot cap. With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified. Run the site as a persistent Node process so the collector can record between visits.
+Snapshots are stored under `/LSPU_WATER_QUALITY/History/<device-host>/` and read server-side with the database secret. There is no local SQLite file and no snapshot cap. With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified. Run the site as a persistent Node process (e.g. Railway) so the collector records continuously between visits.
 
 ### 3D station map
 
-Overview shows a reference map of Sampaloc Lake. With GPS tracking enabled, select **Device GPS** or a recorded station to plot its coordinates; the test point at `/dashboard?map=test` is display only. The browser needs internet access for map tiles and WebGL for rendering. An OpenStreetMap link is available as a fallback when the interactive view cannot load.
+Overview shows a reference map of Sampaloc Lake using OpenFreeMap and MapLibre GL JS (no API key required). With GPS tracking enabled, select **Device GPS** or a recorded station to plot its coordinates; the test point at `/dashboard?map=test` is display only. An OpenStreetMap link is available as a fallback when WebGL cannot load.
 
 ## Firmware
 
@@ -132,18 +135,18 @@ Overview shows a reference map of Sampaloc Lake. With GPS tracking enabled, sele
 
 Copy `firmware/ESP/secrets.example.h` to `firmware/ESP/secrets.h` (ignored by Git), set a Wi-Fi setup portal password, and enter the current device Firebase token. On a 4 MB ESP32 Dev Module, select **Tools → Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)**; the sketch needs about 1.37 MB of program storage with ESP32 Arduino core 3.3.11.
 
-The ESP32 reads `/LSPU_WATER_QUALITY/Settings` and updates `/LSPU_WATER_QUALITY/Data`. A cleaned single-device export is in `firmware/firebase-export.json`. To remove legacy chart links from a deployed database, delete only `pHLink`, `DOLink`, `TDSLink`, `TurbidityLink`, and `TemperatureLink` under that device's `Settings`.
+The ESP32 reads `/LSPU_WATER_QUALITY/Settings` and updates `/LSPU_WATER_QUALITY/Data`. A cleaned single-device export is in `firmware/firebase-export.json`.
 
 ## Project structure
 
 ```text
-app/                  Next.js App Router pages, layouts, and CSS
+app/                  Next.js App Router pages, layouts, favicon, and CSS
   (landing)/           Public landing page
-  dashboard/           Home, history, prediction, regression routes
+  dashboard/           Overview, history, prediction, regression, prototype routes
   api/                 Firebase reading, history/export, and prediction endpoints
-components/            Charts, dashboard cards, map, rails, status
+components/            Dashboard views, 3D prototype viewer, charts, map, rails, status
   landing/             Landing-page sections
-lib/                   Firebase adapters, history store, forecasting, units
+lib/                   Firebase adapters, history store, forecasting, prototype specs, units
   models/              Versioned DO forecast model artifacts (JSON)
 ml/                    Offline Python training scripts for the DO forecast model
 scripts/               History maintenance and forecast scoring scripts
@@ -163,6 +166,12 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
+To score logged 2-hour DO forecasts against recorded actuals:
+
+```powershell
+npm.cmd run score
+```
+
 ## Team
 
 Student researchers, LSPU Santa Cruz — BS Computer Engineering:
@@ -174,9 +183,9 @@ Student researchers, LSPU Santa Cruz — BS Computer Engineering:
 
 ## Acknowledgments and attribution
 
+- Hardware prototype & CHEMPRO laboratory sensor validation: *IoT-Based Water Quality Monitoring in Sampaloc Lake, Laguna* by Palconan, Patriarca, & Uy (LSPU Santa Cruz, May 2026).
 - Lake photograph: *Panorama of Sampalok Lake, San Pablo City* by [Ralff Nestor Nacor](https://commons.wikimedia.org/wiki/File:Panorama_of_Sampalok_Lake,_San_Pablo_City,_Laguna.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original is stored unchanged in `public/images/`; see [ATTRIBUTION.txt](public/images/ATTRIBUTION.txt).
-- The supplied original HTML and `handoff.md` were used as design references; confirmed range wording from the project conversation takes precedence over their Acceptable/Not Acceptable labels.
 - Map tiles by [OpenFreeMap](https://openfreemap.org/) via [MapLibre GL JS](https://maplibre.org/).
-- README structure follows the patterns catalogued in [matiassingers/awesome-readme](https://github.com/matiassingers/awesome-readme).
+- README structure follows [matiassingers/awesome-readme](https://github.com/matiassingers/awesome-readme).
 
 No license file has been added to this repository yet; contact the team for reuse terms.
