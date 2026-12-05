@@ -10,6 +10,7 @@ import BrandLogo from "./brand-logo";
 import ReadingStatus from "./reading-status";
 import StationHistory from "./station-history";
 import StationMap from "./station-map";
+import PrototypeSection from "./prototype-section";
 import { useStationHistory } from "./use-station-history";
 import { useForecast } from "./use-forecast";
 import type { MapPreview } from "../lib/map-locations";
@@ -18,7 +19,7 @@ import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
 import model from "../lib/models/do-model-v1.json";
 import "../app/dashboard.css";
 
-type Page = "home" | "history" | "prediction" | "regression";
+type Page = "home" | "history" | "prediction" | "regression" | "prototype";
 export type DashboardSource = { kind: "firebase"; gpsTracking: boolean } | { kind: "export"; result: FirebaseResult };
 type DeviceResult = FirebaseResult | { status: "loading" };
 type DashboardState = { source: DashboardSource; device: DeviceResult; go: (page: Page) => void };
@@ -57,6 +58,7 @@ const navigation: { page: Page; label: string; icon: ReactNode }[] = [
   { page: "history", label: "History", icon: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></> },
   { page: "prediction", label: "DO prediction", icon: <><path d="M4 17l5-6 4 3 7-9" /><path d="M16 5h4v4" /></> },
   { page: "regression", label: "Regression", icon: <><circle cx="7" cy="16" r="1.5" /><circle cx="11" cy="12" r="1.5" /><circle cx="15" cy="13" r="1.5" /><circle cx="18" cy="7" r="1.5" /><path d="M4 19 20 5" /></> },
+  { page: "prototype", label: "3D Prototype", icon: <><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" /><path d="M12 12 4 7.5" /><path d="M12 12l8-4.5" /><path d="M12 12v9" /></> },
 ];
 
 export default function Dashboard({ children, source }: { children: ReactNode; source: DashboardSource }) {
@@ -387,6 +389,11 @@ export function RegressionView() {
       </Card>
     </div>
   </>;
+}
+
+export function PrototypeView() {
+  const { device } = useDashboard();
+  return <PrototypeSection reading={device.status === "ready" ? device.reading : null} />;
 }
 
 function UnavailableView({ title, message }: { title: string; message: string }) {
