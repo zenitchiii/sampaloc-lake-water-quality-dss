@@ -46,13 +46,13 @@ export const photo = {
 export const background = [
   { title: "The lake", text: "Sampaloc Lake in San Pablo City is the focus of this study." },
   { title: "The risk", text: "A January 2021 fish kill and daily changes in dissolved oxygen show why conditions need watching." },
-  { title: "The gap", text: "An earlier prototype monitored conditions but did not estimate dissolved oxygen." },
+  { title: "The gap", text: "The earlier prototype logged live readings but did not forecast dissolved oxygen ahead of time." },
 ];
 
 export const objectives = [
   { title: "Build", text: "A station-based monitoring website for the lake." },
   { title: "Test", text: "The sensor readings and saved station visits." },
-  { title: "Model", text: "Dissolved oxygen from the other water-quality parameters." },
+  { title: "Model", text: "Two-hour dissolved oxygen forecasts using Ridge multiple linear regression." },
   { title: "Evaluate", text: "The model against held-back observations." },
 ];
 
@@ -61,10 +61,10 @@ export const method = {
     { title: "Sensors", text: "Five water-quality probes at the station." },
     { title: "Wi-Fi / Firebase", text: "Readings are sent to Firebase for storage." },
     { title: "Dashboard", text: "Saved readings and station history are shown here." },
-    { title: "DO estimate", text: "A regression model estimates dissolved oxygen." },
+    { title: "DO forecast", text: "A Ridge regression model predicts DO two hours ahead." },
   ],
-  regression: "Held-back days test the model using R-squared and RMSE.",
-  validation: "Reference instruments and lab analysis check dissolved oxygen and pH readings.",
+  regression: "Leave-one-day-out testing compares Ridge regression against a persistence baseline using RMSE, MAE, and R-squared.",
+  validation: "Sensor accuracy was validated against certified CHEMPRO laboratory analysis in the predecessor prototype study.",
 };
 
 export const limitations = [

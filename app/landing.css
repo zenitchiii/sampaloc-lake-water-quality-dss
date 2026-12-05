@@ -18,13 +18,17 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(90px + env(safe-area-inset-t
   padding:10px 10px 10px 22px;
 }
 @media (max-width:860px) {
-  .landing-page .top { padding:6px 8px 6px 16px; }
+  .landing-page .top { padding:8px 10px 8px 12px; border-radius:22px; gap:8px; }
+  .landing-page .top .logo { font-size:13px; gap:8px; line-height:1.15; }
+  .landing-page .top .mdb { flex:none; padding:8px 12px; min-height:38px; font-size:12px; }
+  .landing-page .mb { flex:none; width:40px; height:40px; }
 }
 .landing-page main > .wrap {
   box-sizing:border-box;
   width:calc(100% - 2 * clamp(8px, 2vw, 24px));
   max-width:1206px;
   margin-top:16px;
+  margin-bottom:clamp(16px, 2.5vw, 28px);
   padding:0 clamp(12px, 2.5vw, 32px) clamp(16px, 2.5vw, 28px);
   background:var(--panel);
   box-shadow:var(--frame-shadow);
