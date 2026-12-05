@@ -45,12 +45,12 @@ The app has a public landing page and four read-only dashboard views. Sensor ing
 ## Features
 
 - **Landing page** — study background, method, parameter reference ranges, team, FAQs, and contact, with responsive navigation.
-- **Home dashboard** — latest readings for the selected station, station summaries, sparklines, a predicted-DO summary, recent captures, and a 3D lake map.
-- **History** — station/parameter/date filters, a timestamped inspectable chart with normal bands, paginated log, and **Download Excel** for all snapshots matching the filter.
-- **DO prediction** — operational estimate with explicit inputs, target, and input/error context.
-- **Regression** — model expression, coefficients, R²/RMSE, and correlations, with expandable technical detail.
-- **Live or offline data** — previews a bundled Firebase export by default; enable live reads with one environment variable.
-- **Automatic sensor history** — the Node server records Firebase changes to SQLite about every 15 seconds, even with no browser open.
+- **Home dashboard** — latest stored readings with range badges, experimental 2-hour DO forecast box, recent DO captures rail, and a 3D lake map.
+- **History** — station (when GPS tracking is enabled) and parameter filters, an interactive timestamped chart, paginated log, and **Download Excel** for all snapshots matching the filter.
+- **DO prediction** — experimental 2-hour-ahead DO forecast with persistence baseline and target time (valid for 9:00 AM–2:00 PM PHT inputs).
+- **Regression** — placeholder awaiting final validated model coefficients, R²/RMSE, and correlations.
+- **Live or offline data** — previews a bundled Firebase export by default; enable live reads with environment variables.
+- **Automatic sensor history** — the Node server polls Firebase every 15 seconds and appends changed snapshots to the history Firebase Realtime Database, even with no browser open.
 - **Optional GPS stations** — group captures into stations by GPS dwell time and distance when enabled.
 - **3D station map** — OpenFreeMap + MapLibre GL JS, tilted with 3D buildings where the basemap has them; no API key needed.
 
@@ -61,7 +61,7 @@ The app has a public landing page and four read-only dashboard views. Sensor ing
 | Framework | Next.js 16 (App Router) |
 | UI | React 19, TypeScript 5.9, native CSS design tokens |
 | Charts and maps | Custom SVG/canvas charts, MapLibre GL JS, OpenFreeMap |
-| Storage | Firebase Realtime Database (read-only), SQLite for local history |
+| Storage | Firebase Realtime Database (device read-only + server-side history DB) |
 | Export | exceljs |
 | Tests | `node:test` with TypeScript stripping |
 
@@ -103,7 +103,7 @@ Keep firmware credentials out of the web configuration.
 
 The dashboard previews the included Firebase export by default. With `FIREBASE_DATABASE_URL` set, the app refreshes the read-only `/LSPU_WATER_QUALITY/Data` record about every 15 seconds.
 
-Firebase overwrites one record. `SystemStatus` is the probe cycle stage. `An_Val0`–`An_Val3` hold pH, dissolved oxygen, the TDS probe reading, and turbidity respectively. The TDS probe reports electrical conductivity in µS/cm; turbidity is reported in NTU.
+Firebase overwrites one record. `SystemStatus` is the probe cycle stage. `An_Val0`, `An_Val1`, and `An_Val3` hold pH, dissolved oxygen, and turbidity (NTU) respectively; `An_Raw2` holds the raw TDS probe reading calibrated to electrical conductivity (µS/cm) in `lib/firebase-reading.ts`; `DS18_TempC` holds temperature (°C).
 
 Reference ranges shown in the UI are provisional inputs, not an official safety standard:
 
@@ -140,14 +140,19 @@ The ESP32 reads `/LSPU_WATER_QUALITY/Settings` and updates `/LSPU_WATER_QUALITY/
 app/                  Next.js App Router pages, layouts, and CSS
   (landing)/           Public landing page
   dashboard/           Home, history, prediction, regression routes
-  api/                 Firebase reading and history/export endpoints
+  api/                 Firebase reading, history/export, and prediction endpoints
 components/            Charts, dashboard cards, map, rails, status
   landing/             Landing-page sections
-lib/                   Firebase adapters, history store, mock data, units
+lib/                   Firebase adapters, history store, forecasting, units
+  models/              Versioned DO forecast model artifacts (JSON)
+ml/                    Offline Python training scripts for the DO forecast model
+scripts/               History maintenance and forecast scoring scripts
 firmware/              Arduino Nano and ESP32 sketches
+instrumentation.ts     Starts the server-side sensor collector on boot
 public/images/         Lake photo and team portraits (see ATTRIBUTION.txt)
 tests/                 node:test suites
 PLAN.md                Planning record and outstanding decisions
+HANDOVER.md            Contributor setup, deployment, and forecasting handover
 ```
 
 ## Verification

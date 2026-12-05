@@ -88,3 +88,26 @@ test("history pages through every matching snapshot", async () => {
   assert.equal(third.entries.length, 5);
   assert.equal(third.nextCursor, null);
 });
+
+test("readingsForExport does not skip snapshots across 500-row batch boundaries", async () => {
+  const { impl } = fakeFetch();
+  const s = store(impl);
+  for (let i = 0; i < 505; i++) await s.capture({ ...water, do: i % 10 }, null, i * STEP);
+  const exported: number[] = [];
+  for await (const entry of s.readingsForExport("all", false)) exported.push(entry.id);
+  assert.equal(exported.length, 505);
+  assert.equal(exported[0], 505);
+  assert.equal(exported.at(-1), 1);
+});
+
+test("station assignment on one store instance does not leak into another store", async () => {
+  const first = fakeFetch();
+  const s1 = store(first.impl);
+  await s1.capture(water, place, 0);
+  for (let now = STEP; now <= STEP + STATION_DWELL_MS; now += STEP) await s1.capture(water, nearby, now);
+  assert.equal((await s1.overview(STEP + STATION_DWELL_MS)).stations.length, 1);
+
+  const second = fakeFetch();
+  const s2 = store(second.impl);
+  assert.equal((await s2.overview(STEP)).stations.length, 0);
+});

@@ -1,5 +1,3 @@
-import { resolve } from "node:path";
-
 const device = process.env.FIREBASE_DATABASE_URL?.trim();
 const origin = process.env.HISTORY_FIREBASE_URL?.trim();
 const secret = process.env.HISTORY_FIREBASE_SECRET?.trim();

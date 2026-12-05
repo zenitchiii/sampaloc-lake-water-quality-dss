@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Chart from "./chart";
+import InteractiveChart from "./interactive-chart";
 import ReadingStatus from "./reading-status";
 import { useStationHistory } from "./use-station-history";
 import { PARAMETERS, PARAMETER_KEYS, type Parameter } from "../lib/mock-data";
@@ -97,7 +97,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
           <p className="muted-note">
             Captures on this page · PHT{mixedStations && " · Select a station to see its readings as a line"}
           </p>
-          <Chart captured pointsOnly={mixedStations} parameter={parameter} values={points.map((entry) => entry.reading[parameter])}
+          <InteractiveChart pointsOnly={mixedStations} parameter={parameter} values={points.map((entry) => entry.reading[parameter])}
             timestamps={points.map((entry) => entry.capturedAt)}
             revealKey={`${key}:${parameter}`} label={`${parameterName} over time`} />
         </section>

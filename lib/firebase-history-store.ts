@@ -25,12 +25,21 @@ type Snapshot = {
   gpsStatus: GpsStatus;
   reading: FirebaseReading;
 };
+export type ForecastLogEntry = {
+  createdAt: number;
+  targetTime: number;
+  forecast: number;
+  persistence: number;
+  modelVersion: string;
+};
 
 const initialState: CollectorState = {
   lastPollAt: null, lastRecord: null, position: null, candidate: null, gpsStatus: null, stations: {},
 };
 const PAGE_SIZE = 10;
+const RECENT_LIMIT = 160; // 35 min at the 15 s collector cadence, plus headroom
 const key = (id: number) => String(id).padStart(19, "0");
+const forecastKey = (createdAt: number) => String(Math.floor(createdAt / 300_000)).padStart(12, "0");
 export const historyNamespace = (hostname: string) => hostname.replace(/[^a-zA-Z0-9-]/g, "-");
 
 function toEntry(id: number, snapshot: Snapshot, includeLocations: boolean): HistoryEntry {
@@ -71,8 +80,10 @@ export class FirebaseHistoryStore {
 
   private async state(): Promise<CollectorState> {
     const value = await this.request("meta");
-    if (!value || typeof value !== "object") return initialState;
-    return { ...initialState, ...(value as Partial<CollectorState>) };
+    const base: CollectorState = { ...initialState, stations: {} };
+    if (!value || typeof value !== "object") return base;
+    const partial = value as Partial<CollectorState>;
+    return { ...base, ...partial, stations: { ...(partial.stations ?? {}) } };
   }
 
   private stations(state: CollectorState): Station[] {
@@ -90,6 +101,32 @@ export class FirebaseHistoryStore {
     return Object.entries(value as Record<string, Snapshot>)
       .map(([name, snapshot]) => ({ id: Number(name), snapshot }))
       .sort((a, b) => b.id - a.id);
+  }
+
+  async recentReadings(since: number, now: number): Promise<{ t: number; reading: FirebaseReading }[]> {
+    const rows = await this.load(null, RECENT_LIMIT);
+    return rows
+      .filter(({ snapshot }) => snapshot.capturedAt >= since && snapshot.capturedAt <= now)
+      .reverse()
+      .map(({ snapshot }) => ({ t: snapshot.capturedAt, reading: snapshot.reading }));
+  }
+
+  async logForecast(entry: ForecastLogEntry): Promise<void> {
+    await this.request(`forecast_log/${forecastKey(entry.createdAt)}`, "PUT", entry);
+  }
+
+  async logForecastIfAbsent(entry: ForecastLogEntry): Promise<boolean> {
+    const path = `forecast_log/${forecastKey(entry.createdAt)}`;
+    const existing = await this.request(path);
+    if (existing && typeof existing === "object") return false;
+    await this.request(path, "PUT", entry);
+    return true;
+  }
+
+  async forecastLog(): Promise<ForecastLogEntry[]> {
+    const value = await this.request("forecast_log");
+    if (!value || typeof value !== "object") return [];
+    return Object.values(value as Record<string, ForecastLogEntry>).sort((a, b) => a.createdAt - b.createdAt);
   }
 
   private matches(id: number, snapshot: Snapshot, filter: StationFilter): boolean {
@@ -192,7 +229,7 @@ export class FirebaseHistoryStore {
         if (this.matches(id, snapshot, filter)) found.push(toEntry(id, snapshot, includeLocations));
         if (found.length > PAGE_SIZE) break;
       }
-      cursor = rows.at(-1)!.id - 1;
+      cursor = rows.at(-1)!.id;
     }
     const entries = found.slice(0, PAGE_SIZE);
     return {
@@ -210,7 +247,7 @@ export class FirebaseHistoryStore {
       for (const { id, snapshot } of rows) {
         if (this.matches(id, snapshot, filter)) yield toEntry(id, snapshot, includeLocations);
       }
-      cursor = rows.at(-1)!.id - 1;
+      cursor = rows.at(-1)!.id;
     }
   }
 }

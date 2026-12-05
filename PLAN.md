@@ -10,7 +10,7 @@ On 12 November 2026 the user authorized building the supplied design in Next.js 
 
 The user subsequently approved enhancements: station summaries and previous-visit changes; parameter sparklines; timestamped, keyboard/touch-inspectable charts with normal bands and custom dates; more informative station-map context; explicit prediction input/target/error context; a credited lake photograph, intended-system flow, and institutional team section; and play/pause/step/reset sample playback. These now use one shared deterministic sample dataset. Playback visits one station every four seconds while advancing the labelled sample timeline by twenty minutes; this is not the actual sensor cadence. Prototype photographs, individual researcher roles, and real georeferenced station positions remain unavailable. The production prediction target and scientific thresholds are still unresolved.
 
-The user confirmed the team names: Jimenez, Kennizite D.; Reyes, Nathaniel E.; Santos, Kyron H.; Silvestre, Jomari G. They appear under the shared label Student researchers; no individual responsibilities have been assigned.
+The user confirmed the team names: Jimenez, Kenizzite D.; Reyes, Nathaniel E.; Santos, Kyron H.; Silvestre, Jomari G. They appear under the shared label Student researchers; no individual responsibilities have been assigned.
 
 ## Confirmed brief
 
@@ -272,6 +272,33 @@ Unknowns newly exposed by the JSON, manuscript, or model artifacts should be rec
 | Normal range | The supported interval behind Below Normal / Normal / Above Normal; membership alone does not establish safety. Avoid “safe range.” |
 
 Station structure and the definition of a monitoring session remain open in Observation semantics.
+
+## Model & forecasting data plan (4 December 2026)
+
+### Historical dataset (13–20 February 2026)
+
+- **Coverage:** 7 days (`2026-02-13`, `14`, `16`, `17`, `18`, `19`, `20`), daytime sessions spanning roughly 10:30 AM–4:00 PM (`+08:00`), ~2.9–4.8 hours per day with 30–45 minute gaps between sessions. No overnight or early-morning readings.
+- **Regime split:** Days 1–2 (rainy / sunny-rainy) average DO ~3.87–3.95 mg/L and pH ~7.19–7.27; Days 3–7 (sunny / cloudy) average DO ~8.47–10.06 mg/L and pH ~8.13–8.33.
+- **Required CSV cleaning before training:**
+  - Strip repeated day headers (including Day 1 typo `Dissovled Oxygen level`) and embedded right-hand summary tables (`TEST 1`–`TEST 4`, `NTU AVERAGE`).
+  - Sort out-of-order timestamps (e.g., Day 4 and Day 5 afternoon rows).
+  - Handle single-row sensor spikes (e.g., TDS jumps to `188–212`, sudden single-row DO jumps) and periodic pH dips.
+  - Account for mixed raw (~16 s, `0.0625 °C` DS18B20 steps) vs. resampled/averaged (~32–42 s, 4-decimal) segments.
+  - Note timestamp discrepancy: right-hand labels state `TEST 1 (9 AM TO 10 AM)`–`TEST 4 (3 PM TO 4 PM)`, while ISO timestamps run `10:31–16:00`.
+
+### Upcoming data gathering (11–17 December 2026)
+
+- **Target window:** **9:00 AM–4:00 PM** (`Asia/Manila`, `+08:00`), providing 7 hours/day across 7 additional days.
+- **Collection & hygiene:** Log raw snapshots through the Railway collector (`/api/history/export`), verify accurate `+08:00` timestamps, record any probe recalibration, and track stations if `GPS_STATION_TRACKING=1` is enabled.
+- **Validation benefit:** Doubles independent days (7 → 14) and enables cross-campaign validation (train on Feb, test on Dec) across seasons.
+
+### Modeling target & boundaries
+
+- **2-hour-ahead daytime forecast (`DO(t + 2h)`):** Inputs `DO(t)`, `pH(t)`, `Temperature(t)`, `Turbidity(t)`, `TDS(t)`, plus `hour_of_day` (and optional short-term deltas).
+  - **Valid operating window:** Trained/validated only for **9:00 AM–4:00 PM** daytime sessions (inputs from 9:00 AM–2:00 PM predicting 11:00 AM–4:00 PM). Predictions after 2:00 PM extrapolate past 4:00 PM, and there is no overnight/dawn coverage.
+  - **Evaluation rule:** Use day-based / leave-one-day-out splits (never random row splits, which leak 16 s neighbors) and benchmark against persistence (`DO(t + 2h) = DO(t)`).
+- **Current-reading MLR companion (`pH, Temperature, Turbidity, TDS → DO`):** Optional/companion estimate for any hour outside the 9:00 AM–2:00 PM forecast window.
+- **Rollout:** Fit an initial versioned artifact from the cleaned Feb 13–20 data to wire `/dashboard/prediction` and `/dashboard/regression`, then validate and retrain/update once Dec 11–17 data is collected.
 
 ## Next step and current limits
 

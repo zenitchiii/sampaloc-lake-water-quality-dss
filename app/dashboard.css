@@ -193,3 +193,10 @@
 .dashboard-page .station-map-coordinates { margin: 12px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .dashboard-page .station-map-actions { margin-top: 14px; }
 .dashboard-page .station-map-actions .btn { display: inline-flex; align-items: center; margin-top: 0; box-sizing: border-box; }
+.dashboard-page .chip.experimental { background: var(--ort); color: #8a3d00; }
+.dashboard-page .forecast-box { background: var(--in); border-radius: 14px; padding: 14px; margin-top: 14px; }
+.dashboard-page .forecast-value { display: block; font-size: 34px; font-weight: 500; line-height: 1.15; }
+.dashboard-page .forecast-detail { display: grid; gap: 6px; margin-top: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dashboard-page .forecast-detail span { display: flex; justify-content: space-between; gap: 10px; }
+.dashboard-page .forecast-detail b { font-weight: 500; color: var(--mu); }
+.dashboard-page .forecast-note { display: block; margin-top: 10px; color: var(--mu); font-size: 11px; }

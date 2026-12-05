@@ -10,6 +10,7 @@ import ReadingStatus from "./reading-status";
 import StationHistory from "./station-history";
 import StationMap from "./station-map";
 import { useStationHistory } from "./use-station-history";
+import { useForecast } from "./use-forecast";
 import type { MapPreview } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel } from "../lib/station-history";
 import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
@@ -58,9 +59,8 @@ const navigation: { page: Page; label: string; icon: ReactNode }[] = [
 
 export default function Dashboard({ children, source }: { children: ReactNode; source: DashboardSource }) {
   const router = useRouter(), pathname = usePathname();
-  const [message, setMessage] = useState("");
   const device = useDeviceReading(source);
-  const nav = useRef<HTMLElement>(null), toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nav = useRef<HTMLElement>(null);
   const page = pathname.split("/")[2] || "home";
   useEffect(() => {
     const updateDot = () => {
@@ -73,7 +73,6 @@ export default function Dashboard({ children, source }: { children: ReactNode; s
     if (nav.current) observer.observe(nav.current);
     return () => observer.disconnect();
   }, [page]);
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   function go(target: Page) {
     if (target !== page) router.push(href(target));
   }
@@ -93,7 +92,6 @@ export default function Dashboard({ children, source }: { children: ReactNode; s
       <ViewTransition key={pathname} name="dashboard-content" share="dashboard-crossfade" enter="dashboard-crossfade" default="none">
         <main>{children}</main>
       </ViewTransition></div>
-      <div id="ts" role="status" className={message ? "on" : undefined}>{message}</div>
     </div>
   </State.Provider>;
 }
@@ -132,6 +130,25 @@ function useDeviceReading(source: DashboardSource): DeviceResult {
   return source.kind === "export" ? source.result : live;
 }
 
+function ForecastBox() {
+  const { source } = useDashboard();
+  const result = useForecast(source.kind === "firebase");
+  if (!result || !result.ok) return <div className="forecast-box">
+    <span className="lbl">Predicted DO · experimental</span>
+    <p className="muted-note" role="status">{result?.reason ?? "Loading forecast…"}</p>
+  </div>;
+  return <div className="forecast-box">
+    <span className="lbl">Predicted DO · experimental</span>
+    <span className="forecast-value">{result.forecast.toFixed(2)}<small> mg/L</small></span>
+    <div className="forecast-detail">
+      <span><b>Target</b> {formatCaptureTime(result.targetTime)}</span>
+      <span><b>Persistence</b> {result.persistence.toFixed(2)} mg/L</span>
+      <span><b>Model</b> {result.version}</span>
+    </div>
+    <small className="forecast-note">Unvalidated two-hour estimate · compare with persistence.</small>
+  </div>;
+}
+
 export function HomeView({ preview }: { preview: MapPreview }) {
   const { source, device, go } = useDashboard();
   const live = source.kind === "firebase";
@@ -151,6 +168,7 @@ export function HomeView({ preview }: { preview: MapPreview }) {
               detail={<ReadingStatus parameter={key} value={value} />} />;
           })}</div>
           : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+        <ForecastBox />
         {live && <button className="btn" onClick={() => go("history")}>Open history</button>}
       </Card>
       <StationMap key={JSON.stringify(preview)} gpsTracking={gpsTracking} preview={preview} overview={page} failed={failed} />
@@ -173,7 +191,11 @@ export function HistoryView() {
 }
 
 export function PredictionView() {
-  return <UnavailableView title="DO prediction" message="A fitted model and a defined prediction target are required to estimate dissolved oxygen." />;
+  return <>
+    <div className="page-intro"><h1>DO prediction</h1><span className="chip experimental">Experimental</span></div>
+    <Card><ForecastBox /></Card>
+    <p className="model-details">Two-hour-ahead estimate from the last ~20 minutes of sensor readings. Valid only for 9:00 AM–2:00 PM inputs (Asia/Manila). Trained on six days of data and not validated — compare it with the persistence baseline before drawing conclusions.</p>
+  </>;
 }
 
 export function RegressionView() {

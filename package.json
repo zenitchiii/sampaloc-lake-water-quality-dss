@@ -11,7 +11,8 @@
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "score": "node --experimental-strip-types scripts/score-forecast.ts"
   },
   "dependencies": {
     "exceljs": "4.4.0",
