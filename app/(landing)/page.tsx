@@ -1,3 +1,4 @@
+import Link from "next/link";
 import "../../app/landing.css";
 import {
   background,
@@ -5,8 +6,10 @@ import {
   footer,
   headings,
   method,
+  nav,
   objectives,
 } from "../../lib/landing-content";
+import BrandLogo from "../../components/brand-logo";
 import CardGrid from "../../components/landing/CardGrid";
 import Contact from "../../components/landing/Contact";
 import Faq from "../../components/landing/Faq";
@@ -71,7 +74,45 @@ export default function Page() {
             <Contact />
           </section>
 
-          <footer>{footer}</footer>
+          <footer className="site-footer">
+            <div className="footer-grid">
+              <div className="footer-brand">
+                <a href="#top" className="logo">
+                  <i aria-hidden="true"><BrandLogo /></i>
+                  <span>{nav.brand}</span>
+                </a>
+                <p>
+                  IoT-based station monitoring and dissolved oxygen regression decision-support system for Sampaloc Lake, San Pablo City, Laguna.
+                </p>
+                <span className="footer-meta">Laguna State Polytechnic University · Santa Cruz Main Campus</span>
+              </div>
+
+              <div className="footer-col">
+                <h3>Sections</h3>
+                <ul>
+                  {nav.links.map((item) => (
+                    <li key={item.href}><a href={item.href}>{item.label}</a></li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="footer-col">
+                <h3>Dashboard</h3>
+                <ul>
+                  <li><Link href="/dashboard">Overview</Link></li>
+                  <li><Link href="/dashboard/history">History &amp; Export</Link></li>
+                  <li><Link href="/dashboard/prediction">DO Prediction</Link></li>
+                  <li><Link href="/dashboard/regression">Regression Model</Link></li>
+                  <li><Link href="/dashboard/prototype">3D Prototype</Link></li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="footer-bottom">
+              <span>{footer}</span>
+              <a href="#top" className="footer-top">Back to top ↑</a>
+            </div>
+          </footer>
         </div>
       </main>
     </div>
