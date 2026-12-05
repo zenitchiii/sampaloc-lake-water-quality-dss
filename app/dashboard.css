@@ -166,9 +166,9 @@
   white-space: nowrap;
 }
 .dashboard-page .row .reading-status { width: auto; }
-.dashboard-page .reading-status[data-status="Low"] { background: #fff0cc; color: #754600; }
+.dashboard-page .reading-status[data-status="Below Normal"] { background: #fff0cc; color: #754600; }
 .dashboard-page .reading-status[data-status="Normal"] { background: #e1f1e5; color: #245735; }
-.dashboard-page .reading-status[data-status="Critical"] { background: #fce2e0; color: #8b2424; }
+.dashboard-page .reading-status[data-status="Above Normal"] { background: #fff0cc; color: #754600; }
 .dashboard-page .snapshot-value { display: inline-flex; align-items: baseline; gap: 6px; }
 .dashboard-page .snapshot-delete { border: 1px solid var(--ln); border-radius: 8px; padding: 6px 10px; background: var(--in); color: var(--tx); cursor: pointer; }
 .dashboard-page .snapshot-delete:disabled { opacity: .6; cursor: wait; }
