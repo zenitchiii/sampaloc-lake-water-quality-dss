@@ -212,64 +212,179 @@ export function PredictionView() {
   </>;
 }
 
-const FEATURE_LABELS: Record<string, string> = {
-  DO_sm: "Dissolved oxygen (5-min avg)",
-  DO: "Dissolved oxygen",
-  pH: "pH",
-  Temp: "Temperature (°C)",
-  NTU: "Turbidity (NTU)",
-  TDS: "TDS / EC (µS/cm)",
-  hour: "Time of day (hour)",
-  dDO15: "15-min DO change",
-  dT15: "15-min temperature change",
+const FEATURE_META: Record<string, { label: string; unit: string; digits: number }> = {
+  DO_sm: { label: "Dissolved oxygen (5-min avg)", unit: " mg/L", digits: 2 },
+  DO: { label: "Dissolved oxygen", unit: " mg/L", digits: 2 },
+  pH: { label: "pH", unit: "", digits: 2 },
+  Temp: { label: "Temperature (°C)", unit: " °C", digits: 2 },
+  NTU: { label: "Turbidity (NTU)", unit: " NTU", digits: 1 },
+  TDS: { label: "TDS / EC (µS/cm)", unit: " µS/cm", digits: 0 },
+  hour: { label: "Time of day (hour)", unit: "h", digits: 1 },
+  dDO15: { label: "15-min DO change", unit: " mg/L", digits: 2 },
+  dT15: { label: "15-min temperature change", unit: " °C", digits: 2 },
 };
 
-const featureLabel = (feature: string) => FEATURE_LABELS[feature] ?? feature;
+const featureMeta = (feature: string) => FEATURE_META[feature] ?? { label: feature, unit: "", digits: 2 };
 
 export function RegressionView() {
+  const [selected, setSelected] = useState(0);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const safeIndex = Math.min(selected, model.features.length - 1);
+  const activeFeature = model.features[safeIndex];
+  const meta = featureMeta(activeFeature);
   const maxAbs = Math.max(...model.coef.map((value) => Math.abs(value)), 0.01);
-  const rowH = 28, padY = 10, labelW = 190, valW = 64, barArea = 340, width = labelW + barArea + valW;
-  const zeroX = labelW + barArea / 2, halfBar = barArea / 2 - 8;
-  const height = padY * 2 + model.features.length * rowH;
+
+  const doIdx = model.features.indexOf("DO_sm") >= 0 ? model.features.indexOf("DO_sm") : model.features.indexOf("DO");
+  const baseDO = doIdx >= 0 ? model.mean[doIdx] : 6.0;
+  const mean = model.mean[safeIndex];
+  const scale = model.scale[safeIndex] || 1;
+  const coef = model.coef[safeIndex];
+
+  const steps = 24;
+  const points = Array.from({ length: steps + 1 }, (_, i) => {
+    const z = -2 + (4 * i) / steps;
+    const xVal = mean + z * scale;
+    const delta = model.intercept + coef * z;
+    const baseline = safeIndex === doIdx ? xVal : baseDO;
+    return { xVal, delta, predictedDO: baseline + delta };
+  });
+
+  const yVals = points.map((p) => p.predictedDO);
+  const minY = Math.min(...yVals, 5.0), maxY = Math.max(...yVals, 9.0);
+  const padY = (maxY - minY) * 0.12 || 0.5;
+  const lowY = Math.max(0, minY - padY), highY = maxY + padY;
+  const W = 560, H = 250, L = 46, R = W - 14, T = 16, B = H - 30;
+  const px = (i: number) => L + (i / steps) * (R - L);
+  const py = (v: number) => B - ((v - lowY) / (highY - lowY || 1)) * (B - T);
+  const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${px(i).toFixed(1)},${py(p.predictedDO).toFixed(1)}`).join(" ");
+  const areaPath = `${linePath} L${px(steps).toFixed(1)},${B} L${px(0).toFixed(1)},${B} Z`;
+  const bandTop = Math.max(T, Math.min(B, py(9.0)));
+  const bandBottom = Math.max(T, Math.min(B, py(5.0)));
+  const activePoint = hoverIdx !== null ? points[hoverIdx] : null;
+
   return <>
-    <div className="page-intro"><h1>Regression</h1><span className="chip experimental">Experimental · unvalidated</span></div>
-    <Card>
-      <span className="lbl">Fitted model</span>
-      <div className="rows">
-        <Row label="Version" value={model.version} />
-        <Row label="Training data" value={`${model.trainedOn.days} days · ${model.trainedOn.pairs} pairs`} />
-        <Row label="Intercept" value={model.intercept.toFixed(4)} />
+    <div className="page-intro">
+      <div><h1>Regression</h1><p>Multiple linear (Ridge) model for two-hour dissolved oxygen change</p></div>
+      <span className="chip experimental">Experimental · unvalidated</span>
+    </div>
+    <div className="reg-kpis">
+      <div className="reg-kpi" style={{ "--i": 0 } as CSSProperties}>
+        <span>Model LODO RMSE</span>
+        <strong>{model.trainedOn.lodoRMSE.toFixed(2)}<small> mg/L</small></strong>
       </div>
-      <span className="lbl">Feature coefficients</span>
-      <svg className="coef-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-        aria-label="Standardized regression coefficients by feature">
-        <line x1={zeroX} x2={zeroX} y1={padY} y2={height - padY} stroke="var(--ln)" strokeDasharray="3 3" />
-        {model.features.map((feature, index) => {
-          const coef = model.coef[index];
-          const y = padY + index * rowH;
-          const barW = (Math.abs(coef) / maxAbs) * halfBar;
-          const x = coef >= 0 ? zeroX : zeroX - barW;
-          return <g key={feature}>
-            <text x={labelW - 10} y={y + 18} textAnchor="end" fill="var(--tx)" fontSize="12">{featureLabel(feature)}</text>
-            <rect x={x} y={y + 6} width={Math.max(2, barW)} height={14} rx="3"
-              fill={coef >= 0 ? "var(--or)" : "var(--tx)"} fillOpacity={coef >= 0 ? 1 : 0.45} />
-            <text x={labelW + barArea + 8} y={y + 18} fill="var(--mu)" fontSize="11">
-              {`${coef >= 0 ? "+" : ""}${coef.toFixed(4)}`}
-            </text>
-          </g>;
-        })}
-      </svg>
-      <div className="rows">
-        {model.features.map((feature, index) => <Row key={feature} label={featureLabel(feature)} value={`${model.coef[index] >= 0 ? "+" : ""}${model.coef[index].toFixed(4)}`} />)}
+      <div className="reg-kpi" style={{ "--i": 1 } as CSSProperties}>
+        <span>Persistence RMSE</span>
+        <strong>{model.trainedOn.persistenceRMSE.toFixed(3)}<small> mg/L</small></strong>
       </div>
-      <span className="lbl">Leave-one-day-out evaluation</span>
-      <div className="rows">
-        <Row label="Model RMSE" value={`${model.trainedOn.lodoRMSE.toFixed(2)} mg/L`} />
-        <Row label="Persistence RMSE" value={`${model.trainedOn.persistenceRMSE.toFixed(3)} mg/L`} />
-        <Row label="Days beating persistence" value={model.trainedOn.beatsPersistenceDays} />
+      <div className="reg-kpi" style={{ "--i": 2 } as CSSProperties}>
+        <span>Beats persistence</span>
+        <strong>{model.trainedOn.beatsPersistenceDays}<small> days</small></strong>
       </div>
-      <p className="model-details">Experimental and unvalidated. The artifact estimates the two-hour change in dissolved oxygen; coefficients apply to standardized features and are not directly comparable across units.</p>
-    </Card>
+      <div className="reg-kpi" style={{ "--i": 3 } as CSSProperties}>
+        <span>Training set</span>
+        <strong>{model.trainedOn.pairs}<small> pairs · {model.trainedOn.days}d</small></strong>
+      </div>
+    </div>
+    <div className="g reg-grid">
+      <Card>
+        <div className="reg-card-head">
+          <span className="lbl">Predicted DO response trend</span>
+          <span className="reg-pill-hint">Select a parameter to inspect its slope</span>
+        </div>
+        <div className="reg-pills" role="tablist" aria-label="Regression feature">
+          {model.features.map((feature, index) => (
+            <button key={feature} type="button" role="tab" aria-selected={index === safeIndex}
+              className={index === safeIndex ? "reg-pill on" : "reg-pill"}
+              onClick={() => { setSelected(index); setHoverIdx(null); }}>
+              {featureMeta(feature).label}
+            </button>
+          ))}
+        </div>
+        <div className="interactive-chart">
+          <div className="chart-legend">
+            <span><i className="legend-line" />Predicted 2 h DO (mg/L)</span>
+            <span><i className="legend-band" />Normal DO (5.0–9.0 mg/L)</span>
+          </div>
+          <svg className="cv reg-trend-svg" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
+            aria-label={`Predicted 2-hour DO trend across ${meta.label}`}
+            onPointerMove={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              const frac = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+              const svgX = frac * W;
+              const idx = Math.round(((svgX - L) / (R - L)) * steps);
+              setHoverIdx(Math.max(0, Math.min(steps, idx)));
+            }}
+            onPointerLeave={() => setHoverIdx(null)} onBlur={() => setHoverIdx(null)}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(event.key)) return;
+              event.preventDefault();
+              if (event.key === "Escape") setHoverIdx(null);
+              else if (event.key === "Home") setHoverIdx(0);
+              else if (event.key === "End") setHoverIdx(steps);
+              else setHoverIdx(Math.max(0, Math.min(steps, (hoverIdx ?? Math.floor(steps / 2)) + (event.key === "ArrowRight" ? 1 : -1))));
+            }}>
+            <defs>
+              <linearGradient id="reg-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--or)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--or)" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            <g key={`trend-${activeFeature}`} className="reg-trend-plot">
+              {bandBottom > bandTop && <rect className="chart-normal-band" x={L} y={bandTop} width={R - L} height={bandBottom - bandTop} />}
+              {Array.from({ length: 5 }, (_, t) => lowY + ((highY - lowY) * t) / 4).map((v) => <g key={v}>
+                <line x1={L} x2={R} y1={py(v)} y2={py(v)} stroke="var(--ln)" />
+                <text x="4" y={py(v) + 4} fill="var(--mu)" fontSize="11">{v.toFixed(1)}</text>
+              </g>)}
+              <path className="reg-area" d={areaPath} fill="url(#reg-area-grad)" />
+              <path className="reg-line" d={linePath} fill="none" stroke="var(--or)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx={px(steps / 2)} cy={py(points[steps / 2].predictedDO)} r="4" fill="var(--card)" stroke="var(--or)" strokeWidth="2.5" />
+              {[0, steps / 2, steps].map((tick) => <text key={tick} x={px(tick)} y={H - 8} fontSize="11" fill="var(--mu)"
+                textAnchor={tick === 0 ? "start" : tick === steps ? "end" : "middle"}>
+                {`${points[tick].xVal.toFixed(meta.digits)}${meta.unit}`}
+              </text>)}
+            </g>
+            {activePoint && hoverIdx !== null && <g>
+              <line x1={px(hoverIdx)} x2={px(hoverIdx)} y1={T} y2={B} stroke="var(--tx)" strokeDasharray="3 4" />
+              <circle cx={px(hoverIdx)} cy={py(activePoint.predictedDO)} r="5.5" fill="var(--or)" stroke="var(--card)" strokeWidth="2" />
+            </g>}
+          </svg>
+          {activePoint ? <div className="chart-tooltip" role="status">
+            <span>{meta.label}: <b>{activePoint.xVal.toFixed(meta.digits)}{meta.unit}</b></span>
+            <strong>{activePoint.predictedDO.toFixed(2)} mg/L</strong>
+            <span>{activePoint.delta >= 0 ? "+" : ""}{activePoint.delta.toFixed(2)} mg/L vs. baseline</span>
+          </div> : <p className="muted-note">Hover or use arrow keys on the chart to inspect predicted 2-hour DO across ±2σ of {meta.label} (other features held at mean).</p>}
+        </div>
+      </Card>
+      <Card>
+        <span className="lbl">Feature coefficients (standardized)</span>
+        <div className="coef-chart" role="list" aria-label="Standardized regression coefficients by feature">
+          {model.features.map((feature, index) => {
+            const c = model.coef[index];
+            const pct = (Math.abs(c) / maxAbs) * 50;
+            const isSelected = index === safeIndex;
+            return <button key={feature} type="button" role="listitem"
+              className={isSelected ? "coef-row on" : "coef-row"}
+              style={{ "--i": index } as CSSProperties}
+              onClick={() => { setSelected(index); setHoverIdx(null); }}>
+              <span className="coef-name">{featureMeta(feature).label}</span>
+              <span className="coef-track" aria-hidden="true">
+                <i className="coef-zero" />
+                <i className={c >= 0 ? "coef-bar pos" : "coef-bar neg"}
+                  style={{ width: `${Math.max(2, pct)}%`, left: c >= 0 ? "50%" : `${50 - Math.max(2, pct)}%` }} />
+              </span>
+              <span className="coef-val">{`${c >= 0 ? "+" : ""}${c.toFixed(4)}`}</span>
+            </button>;
+          })}
+        </div>
+        <span className="lbl">Model details</span>
+        <div className="rows">
+          <Row label="Version" value={model.version} />
+          <Row label="Intercept" value={`${model.intercept >= 0 ? "+" : ""}${model.intercept.toFixed(4)} mg/L`} />
+          <Row label="Valid window" value="9:00 AM–2:00 PM PHT" />
+        </div>
+        <p className="model-details">Experimental and unvalidated. The artifact estimates the two-hour change in dissolved oxygen; coefficients apply to standardized features and are not directly comparable across units.</p>
+      </Card>
+    </div>
   </>;
 }
 

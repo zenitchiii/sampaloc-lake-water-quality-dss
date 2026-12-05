@@ -202,4 +202,40 @@
 .dashboard-page .forecast-detail span { display: flex; justify-content: space-between; gap: 10px; }
 .dashboard-page .forecast-detail b { font-weight: 500; color: var(--mu); }
 .dashboard-page .forecast-note { display: block; margin-top: 10px; color: var(--mu); font-size: 11px; }
-.dashboard-page .coef-chart { display: block; width: 100%; height: auto; margin: 8px 0 14px; }
+@keyframes reg-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes reg-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes reg-line-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
+@keyframes reg-area-fade { from { opacity: 0; } to { opacity: 1; } }
+.dashboard-page .reg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.dashboard-page .reg-kpi { background: var(--card); border-radius: 16px; padding: 14px 16px; animation: reg-rise .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.dashboard-page .reg-kpi span { display: block; font-size: 11px; color: var(--mu); margin-bottom: 4px; }
+.dashboard-page .reg-kpi strong { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dashboard-page .reg-kpi small { font-size: 12px; font-weight: 400; color: var(--mu); }
+.dashboard-page .reg-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.dashboard-page .reg-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dashboard-page .reg-pill-hint { font-size: 11px; color: var(--mu); }
+.dashboard-page .reg-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.dashboard-page .reg-pill { border: 1px solid var(--ln); background: var(--in); color: var(--tx); border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease, transform .15s ease; }
+.dashboard-page .reg-pill:hover { border-color: var(--or); }
+.dashboard-page .reg-pill.on { background: var(--or); border-color: var(--or); color: #fff; font-weight: 500; }
+.dashboard-page .reg-trend-svg { cursor: crosshair; }
+.dashboard-page .reg-line { stroke-dasharray: 1200; stroke-dashoffset: 0; animation: reg-line-draw .7s cubic-bezier(.22,1,.36,1) both; }
+.dashboard-page .reg-area { animation: reg-area-fade .55s ease both; }
+.dashboard-page .coef-chart { display: grid; gap: 6px; margin: 10px 0 18px; }
+.dashboard-page .coef-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(90px, 1fr) 64px; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; background: var(--in); color: var(--tx); text-align: left; font: inherit; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .15s ease; animation: reg-rise .38s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.dashboard-page .coef-row:hover { border-color: var(--ln); transform: translateX(2px); }
+.dashboard-page .coef-row.on { border-color: var(--or); background: var(--ort); }
+.dashboard-page .coef-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-page .coef-track { position: relative; height: 10px; border-radius: 999px; background: var(--card); overflow: hidden; }
+.dashboard-page .coef-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ln); }
+.dashboard-page .coef-bar { position: absolute; top: 1px; bottom: 1px; border-radius: 999px; animation: reg-bar-grow .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(120ms + var(--i, 0) * 45ms); }
+.dashboard-page .coef-bar.pos { background: var(--or); transform-origin: left center; }
+.dashboard-page .coef-bar.neg { background: var(--tx); opacity: .45; transform-origin: right center; }
+.dashboard-page .coef-val { font-size: 12px; text-align: right; color: var(--mu); font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) {
+  .dashboard-page .reg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-page .reg-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .reg-kpi, .dashboard-page .coef-row, .dashboard-page .coef-bar, .dashboard-page .reg-line, .dashboard-page .reg-area { animation: none; transition: none; }
+}
