@@ -18,11 +18,13 @@ import LiveRail from "../../components/landing/LiveRail";
 import Nav from "../../components/landing/Nav";
 import ParametersTable from "../../components/landing/ParametersTable";
 import PhotoBanner from "../../components/landing/PhotoBanner";
+import ScrollReveal from "../../components/landing/ScrollReveal";
 import Team from "../../components/landing/Team";
 
 export default function Page() {
   return (
     <div className="landing-page" id="top">
+      <ScrollReveal />
       <Nav />
       <main>
         <div className="wrap">

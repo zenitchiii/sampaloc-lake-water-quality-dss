@@ -31,13 +31,25 @@ const motionStyle = (index: number): CSSProperties => ({ "--i": index } as CSSPr
 function Card({ children, index = 0 }: { children: ReactNode; index?: number }) {
   return <div className="card" style={motionStyle(index)}>{children}</div>;
 }
-function Row({ label, value, detail = "" }: { label: ReactNode; value: ReactNode; detail?: ReactNode }) {
-  return <div className="row"><span>{label}</span><b>{value}</b><small>{detail}</small></div>;
+function Row({ label, value, detail = "", flashKey }: { label: ReactNode; value: ReactNode; detail?: ReactNode; flashKey?: string | number | null }) {
+  const prev = useRef<string | number | null | undefined>(undefined);
+  const [flashing, setFlashing] = useState(false);
+  useEffect(() => {
+    if (flashKey === undefined) return;
+    if (prev.current !== undefined && prev.current !== flashKey) {
+      setFlashing(true);
+      const timer = setTimeout(() => setFlashing(false), 700);
+      prev.current = flashKey;
+      return () => clearTimeout(timer);
+    }
+    prev.current = flashKey;
+  }, [flashKey]);
+  return <div className={flashing ? "row row-updated" : "row"}><span>{label}</span><b>{value}</b><small>{detail}</small></div>;
 }
 function Tile({ label, value, index = 0, children, style, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: ReactNode; value: ReactNode; index?: number }) {
   return <button className="tile" style={{ ...motionStyle(index), ...style }} {...props}><small>{label}</small><b>{value}</b>{children}</button>;
 }
-function Clock() {
+function Clock({ live }: { live: boolean }) {
   const [value, setValue] = useState("");
   useEffect(() => {
     const tick = () => {
@@ -50,7 +62,7 @@ function Clock() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
-  return <div className="clk"><i /><span>{value || "\u00a0"}</span></div>;
+  return <div className={live ? "clk live" : "clk"}><i /><span>{value || "\u00a0"}</span></div>;
 }
 
 const navigation: { page: Page; label: string; icon: ReactNode }[] = [
@@ -88,7 +100,7 @@ export default function Dashboard({ children, source }: { children: ReactNode; s
           {navigation.map((item) => <Link key={item.page} href={href(item.page)} className={page === item.page ? "on" : undefined} aria-current={page === item.page ? "page" : undefined} aria-label={item.label} title={item.label}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{item.icon}</svg>
           </Link>)}
-        </nav><Clock />
+        </nav><Clock live={source.kind === "firebase"} />
       </header>
       {source.kind === "export" ? <div className="demo-bar"><span className="demo-badge">Saved export</span>
         <span className="receipt-age" role="status">{deviceStatus[device.status]}</span>
@@ -181,7 +193,8 @@ export function HomeView({ preview }: { preview: MapPreview }) {
             const value = device.reading[key];
             return <Row key={key} label={key === "tds" ? "TDS (EC)" : P[key].n}
               value={value === null ? "Unavailable" : value.toString() + CAPTURE_UNITS[key]}
-              detail={<ReadingStatus parameter={key} value={value} />} />;
+              detail={<ReadingStatus parameter={key} value={value} />}
+              flashKey={value} />;
           })}</div>
           : <p className="muted-note">{deviceStatus[device.status]}.</p>}
         {live && <p className="muted-note" role="status">{freshness}{lastPollAt != null ? ` · last checked ${formatCaptureTime(lastPollAt)} PHT` : ""}</p>}

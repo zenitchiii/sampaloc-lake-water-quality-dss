@@ -973,8 +973,45 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
     scene.add(floorDisc);
 
     // ---------------------------------------------------------
-    // RAYCASTING FOR INTERACTIVE CLICK / HOVER SELECTION
+    // RAYCASTING & TACTILE HOVER HIGHLIGHT
     // ---------------------------------------------------------
+    const partMaterials = new Map<
+      PrototypePartId,
+      { mat: THREE.MeshStandardMaterial; baseEmissive: number; baseIntensity: number }[]
+    >();
+    buoyRoot.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const partId = child.userData?.partId as PrototypePartId | undefined;
+      if (!partId || !(child.material instanceof THREE.MeshStandardMaterial)) return;
+      const cloned = child.material.clone();
+      child.material = cloned;
+      const entry = {
+        mat: cloned,
+        baseEmissive: cloned.emissive.getHex(),
+        baseIntensity: cloned.emissiveIntensity,
+      };
+      const list = partMaterials.get(partId);
+      if (list) list.push(entry);
+      else partMaterials.set(partId, [entry]);
+    });
+
+    const setPartHoverGlow = (partId: PrototypePartId | null, active: boolean) => {
+      if (!partId) return;
+      const list = partMaterials.get(partId);
+      if (!list) return;
+      for (const { mat, baseEmissive, baseIntensity } of list) {
+        if (active) {
+          if (baseIntensity < 0.8) {
+            mat.emissive.setHex(0xff7a2f);
+            mat.emissiveIntensity = Math.max(baseIntensity, 0.2);
+          }
+        } else {
+          mat.emissive.setHex(baseEmissive);
+          mat.emissiveIntensity = baseIntensity;
+        }
+      }
+    };
+
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -996,9 +1033,19 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
     const handlePointerMove = (event: PointerEvent) => {
       const part = getHitPart(event);
       if (part !== currentHovered) {
+        setPartHoverGlow(currentHovered, false);
         currentHovered = part;
+        setPartHoverGlow(currentHovered, true);
         setHoveredPart(part);
         renderer.domElement.style.cursor = part ? "pointer" : "grab";
+      }
+    };
+
+    const handlePointerLeave = () => {
+      if (currentHovered) {
+        setPartHoverGlow(currentHovered, false);
+        currentHovered = null;
+        setHoveredPart(null);
       }
     };
 
@@ -1017,6 +1064,7 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
     };
 
     renderer.domElement.addEventListener("pointermove", handlePointerMove);
+    renderer.domElement.addEventListener("pointerleave", handlePointerLeave);
     renderer.domElement.addEventListener("pointerdown", handlePointerDown);
     renderer.domElement.addEventListener("pointerup", handlePointerUp);
 
@@ -1121,6 +1169,7 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
       controls.removeEventListener("start", cancelGoalOnUserInput);
       controls.dispose();
       renderer.domElement.removeEventListener("pointermove", handlePointerMove);
+      renderer.domElement.removeEventListener("pointerleave", handlePointerLeave);
       renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
       renderer.domElement.removeEventListener("pointerup", handlePointerUp);
       scene.traverse((obj) => {
