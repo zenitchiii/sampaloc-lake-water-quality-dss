@@ -142,7 +142,7 @@ export const PROTOTYPE_PARTS: PrototypePartSpec[] = [
     shortName: "Power & Relays",
     category: "Power",
     pinOrSpec: "12V SLA · Solar controller · LM2596 5V · 3-ch relay",
-    summary: "12V battery inside the drum, charge controller in the center bay, and 5V regulators.",
+    summary: "12V battery, charge controller, relays, and 5V regulators housed inside the enclosure.",
     details: [
       "LM2596 regulators step 12V down to 5V/3.3V for the boards and sensors.",
       "3-channel relay powers analog probes one at a time to prevent interference.",
@@ -189,10 +189,10 @@ export const PROTOTYPE_PARTS: PrototypePartSpec[] = [
     shortName: "Buoy Drum",
     category: "Structure",
     pinOrSpec: "Black cylindrical HDPE drum",
-    summary: "Flat-bottomed central drum providing buoyancy and housing the 12V battery.",
+    summary: "Flat-bottomed central drum providing main buoyancy beneath the electronics enclosure.",
     details: [
       "Keeps the electronics enclosure clear of the waterline.",
-      "Low battery placement stabilizes the buoy.",
+      "Clamped into the aluminum catamaran frame between the pontoons.",
     ],
     cameraPosition: [3.4, 0.45, 3.6],
     cameraTarget: [0, 0.1, 0],

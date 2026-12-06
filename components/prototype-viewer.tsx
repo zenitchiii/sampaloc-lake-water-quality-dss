@@ -708,41 +708,41 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
     lcdGroup.add(lcdMount);
     tagGroup(lcdGroup, "lcd-display");
 
-    // 4c. Power System: Blue Solar Charge Controller (CENTER facing UP), 3-Ch Relay, LM2596, Terminal Block, 12V Battery
-    // 12V Battery inside lower drum (becomes prominently visible when Exploded View is on!)
-    const batteryBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.36), batteryBlackMat);
-    batteryBody.position.set(0, 0.32, 0);
+    // 4c. Power System: 12V Battery (inside enclosure floor), Blue Solar Charge Controller (CENTER facing UP), 3-Ch Relay, LM2596, Terminal Block
+    // 12V Battery mounted inside the enclosure bay beneath the charge controller
+    const batteryBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.22), batteryBlackMat);
+    batteryBody.position.set(0, 0.83, 0.14);
     powerGroup.add(batteryBody);
     const batteryLabel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.15, 0.006),
+      new THREE.BoxGeometry(0.22, 0.08, 0.006),
       new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }),
     );
-    batteryLabel.position.set(0, 0.32, 0.183);
+    batteryLabel.position.set(0, 0.83, 0.253);
     powerGroup.add(batteryLabel);
-    const posTerm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.045), redSwitchMat);
-    posTerm.position.set(-0.18, 0.51, 0.1);
+    const posTerm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.028, 0.032), redSwitchMat);
+    posTerm.position.set(-0.11, 0.924, 0.2);
     powerGroup.add(posTerm);
-    const negTerm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.045), aluminumMat);
-    negTerm.position.set(0.18, 0.51, 0.1);
+    const negTerm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.028, 0.032), aluminumMat);
+    negTerm.position.set(0.11, 0.924, 0.2);
     powerGroup.add(negTerm);
 
     // Blue PWM Solar Charge Controller RIGHT IN THE CENTER facing UP between the two 80mm fans (Photo 2!)
-    const chargeBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.2), darkRubberMat);
-    chargeBase.position.set(0.0, 0.87, 0.14);
+    const chargeBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 0.18), darkRubberMat);
+    chargeBase.position.set(0.0, 0.94, 0.14);
     powerGroup.add(chargeBase);
-    const chargeFace = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.17), pcbBlueMat);
-    chargeFace.position.set(0.0, 0.96, 0.14);
+    const chargeFace = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.16), pcbBlueMat);
+    chargeFace.position.set(0.0, 0.975, 0.14);
     powerGroup.add(chargeFace);
     const chargeLcd = new THREE.Mesh(
       new THREE.BoxGeometry(0.11, 0.008, 0.065),
       new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25 }),
     );
-    chargeLcd.position.set(0.0, 0.974, 0.115);
+    chargeLcd.position.set(0.0, 0.989, 0.115);
     powerGroup.add(chargeLcd);
     // 3 small control buttons under charge controller LCD
     for (const bx of [-0.045, 0, 0.045]) {
       const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.01, 10), darkRubberMat);
-      btn.position.set(bx, 0.974, 0.175);
+      btn.position.set(bx, 0.989, 0.175);
       powerGroup.add(btn);
     }
 
@@ -1106,7 +1106,7 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
       enclosureGroup.position.y = explodeT * 0.62;
       lcdGroup.position.y = explodeT * 0.34;
       controllersGroup.position.y = explodeT * 0.16;
-      powerGroup.position.y = explodeT * -0.22;
+      powerGroup.position.y = explodeT * 0.14;
       gpsGroup.position.set(0, explodeT * 0.26, 0);
       pontoonGroup.position.y = explodeT * -0.05;
       drumGroup.position.y = explodeT * -0.18;
