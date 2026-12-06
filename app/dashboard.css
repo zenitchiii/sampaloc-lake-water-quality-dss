@@ -315,6 +315,15 @@
 }
 .dashboard-page .row { border-radius: 8px; padding-inline: 6px; margin-inline: -6px; transition: background-color .25s ease; }
 .dashboard-page .row.row-updated { animation: row-flash .7s ease-out; }
+.dashboard-page .pred-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.dashboard-page .pred-guide .row { align-items: baseline; }
+.dashboard-page .pred-guide .row span { width: 92px; flex: none; font-variant-numeric: tabular-nums; }
+.dashboard-page .pred-guide .row b { flex: none; width: 112px; font-size: 13px; }
+.dashboard-page .pred-guide .row small { flex: 1; font-size: 12px; line-height: 1.4; }
+@media (max-width: 860px) {
+  .dashboard-page .pred-grid { grid-template-columns: 1fr; }
+  .dashboard-page .pred-guide .row { flex-wrap: wrap; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dashboard-page .reg-kpi, .dashboard-page .coef-row, .dashboard-page .coef-bar, .dashboard-page .reg-line, .dashboard-page .reg-area { animation: none; transition: none; }
 }

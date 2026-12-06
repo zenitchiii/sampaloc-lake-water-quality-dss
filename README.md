@@ -154,8 +154,6 @@ firmware/              Arduino Nano and ESP32 sketches
 instrumentation.ts     Starts the server-side sensor collector on boot
 public/images/         Lake photo and team portraits (see ATTRIBUTION.txt)
 tests/                 node:test suites
-PLAN.md                Planning record and outstanding decisions
-HANDOVER.md            Contributor setup, deployment, and forecasting handover
 ```
 
 ## Verification

@@ -223,7 +223,18 @@ export function HistoryView() {
 export function PredictionView() {
   return <>
     <div className="page-intro"><h1>DO prediction</h1><span className="chip experimental">Experimental</span></div>
-    <Card><ForecastBox /></Card>
+    <div className="pred-grid">
+      <Card><ForecastBox /></Card>
+      <Card>
+        <span className="lbl">Decision support · DO thresholds</span>
+        <div className="rows pred-guide">
+          <Row label="< 5.0 mg/L" value="Below Normal" detail="Low-oxygen stress · notify fish-cage operators and prepare aeration" />
+          <Row label="5.0–9.0 mg/L" value="Normal" detail="Suitable range for aquatic life · continue routine 15s monitoring" />
+          <Row label="> 9.0 mg/L" value="Above Normal" detail="High daytime saturation · monitor for algal bloom and overnight drop" />
+        </div>
+        <small className="forecast-note">Provisional reference bands for supplementary LGU decision support.</small>
+      </Card>
+    </div>
     <p className="model-details">Two-hour-ahead estimate from the last ~20 minutes of sensor readings. Valid only for 9:00 AM–2:00 PM inputs (Asia/Manila). Trained on six days of data and not validated — compare it with the persistence baseline before drawing conclusions.</p>
   </>;
 }
