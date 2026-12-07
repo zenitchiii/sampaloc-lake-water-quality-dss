@@ -1,21 +1,33 @@
 /**
- * Cloudflare Worker Cron Trigger for 24/7 Sampaloc Lake history collection on Vercel + Turso.
+ * Cloudflare Worker Cron Trigger for 24/7 Sampaloc Lake history collection (every 15 seconds) on Vercel + Turso.
+ * Runs once per minute (* * * * *) and fires 4 collection calls spaced 15s apart (0s, 15s, 30s, 45s).
  *
  * Setup in Cloudflare Dashboard:
- * 1. Workers & Pages -> Create -> Start with Hello World! -> paste this file -> Deploy.
+ * 1. Workers & Pages -> sampaloc-lake-collector -> Edit code -> paste this file -> Deploy.
  * 2. Settings -> Variables and Secrets:
- *      APP_URL          = https://your-vercel-domain.vercel.app   (no trailing slash)
- *      COLLECTOR_SECRET = <same secret set in Vercel env vars>    (Encrypt as Secret)
- * 3. Settings -> Trigger Events -> Cron Triggers -> Add: * * * * *  (every 1 minute)
+ *      APP_URL          = https://sampaloc-lake-water-quality-dss-mon.vercel.app (no trailing slash)
+ *      COLLECTOR_SECRET = <same secret set in Vercel env vars>                   (Encrypt as Secret)
+ * 3. Settings -> Trigger Events -> Cron Triggers -> * * * * * (every 1 minute)
  */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export default {
   async scheduled(_event, env, ctx) {
     if (!env.APP_URL || !env.COLLECTOR_SECRET) return;
     ctx.waitUntil(
-      fetch(`${env.APP_URL}/api/collect`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${env.COLLECTOR_SECRET}` },
-      }),
+      (async () => {
+        for (let i = 0; i < 4; i++) {
+          try {
+            await fetch(`${env.APP_URL}/api/collect`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${env.COLLECTOR_SECRET}` },
+            });
+          } catch {
+            // Continue remaining ticks in this minute even if one call fails.
+          }
+          if (i < 3) await sleep(15_000);
+        }
+      })(),
     );
   },
 };
