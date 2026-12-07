@@ -19,9 +19,15 @@ export async function GET(request: Request) {
     if (!store) return Response.json({ error: "Firebase history is unconfigured." }, { status: 503, headers });
     const now = Date.now();
     const includeLocations = gpsTrackingEnabled();
-    const result = params.get("summary") === "1" ? await store.overview(now, includeLocations)
-      : await store.history(station, cursor, now, includeLocations, range);
-    return Response.json(result, { headers });
+    if (params.get("summary") === "1") {
+      return Response.json(await store.overview(now, includeLocations), { headers });
+    }
+    const wantPeriodSummary = params.get("includeSummary") === "1";
+    const [page, periodSummary] = await Promise.all([
+      store.history(station, cursor, now, includeLocations, range),
+      wantPeriodSummary ? store.periodSummary(station, range) : Promise.resolve(undefined),
+    ]);
+    return Response.json(periodSummary ? { ...page, periodSummary } : page, { headers });
   } catch {
     return Response.json({ error: "History unavailable." }, { status: 503, headers });
   }

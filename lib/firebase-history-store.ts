@@ -1,9 +1,12 @@
 import { firebaseRequest } from "./firebase-source.ts";
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
+import { summarizeEntries, type ForecastLogEntry, type HistoryStore, type PeriodSummary } from "./history-store.ts";
 import {
-  COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, MAX_COLLECTION_GAP_MS, STATION_DWELL_MS, STATION_RADIUS_METERS,
-  distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type HistoryRange, type Station, type StationFilter, type StationOverview,
+  COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, STATION_DWELL_MS, STATION_RADIUS_METERS,
+  collectionGapMs, distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type HistoryRange, type Station, type StationFilter, type StationOverview,
 } from "./station-history.ts";
+
+export type { ForecastLogEntry };
 
 type ObservedPosition = { coordinates: Coordinates; firstSeenAt: number; hasChanged: boolean };
 type Candidate = { center: Coordinates; since: number; stationId: number | null };
@@ -25,13 +28,6 @@ type Snapshot = {
   gpsStatus: GpsStatus;
   reading: FirebaseReading;
 };
-export type ForecastLogEntry = {
-  createdAt: number;
-  targetTime: number;
-  forecast: number;
-  persistence: number;
-  modelVersion: string;
-};
 
 const initialState: CollectorState = {
   lastPollAt: null, lastRecord: null, position: null, candidate: null, gpsStatus: null, stations: {},
@@ -39,7 +35,10 @@ const initialState: CollectorState = {
 const PAGE_SIZE = 10;
 const RECENT_LIMIT = 160; // 35 min at the 15 s collector cadence, plus headroom
 const key = (id: number) => String(id).padStart(19, "0");
-const forecastKey = (createdAt: number) => String(Math.floor(createdAt / 300_000)).padStart(12, "0");
+const forecastKey = (createdAt: number, horizonMinutes?: number) => {
+  const base = String(Math.floor(createdAt / 300_000)).padStart(12, "0");
+  return horizonMinutes && horizonMinutes !== 120 ? `${base}-h${horizonMinutes}` : base;
+};
 export const historyNamespace = (hostname: string) => hostname.replace(/[^a-zA-Z0-9-]/g, "-");
 
 function toEntry(id: number, snapshot: Snapshot, includeLocations: boolean): HistoryEntry {
@@ -55,7 +54,7 @@ function toEntry(id: number, snapshot: Snapshot, includeLocations: boolean): His
   };
 }
 
-export class FirebaseHistoryStore {
+export class FirebaseHistoryStore implements HistoryStore {
   private readonly root: string;
   private readonly endpoint: URL;
   private readonly secret: string;
@@ -116,11 +115,11 @@ export class FirebaseHistoryStore {
   }
 
   async logForecast(entry: ForecastLogEntry): Promise<void> {
-    await this.request(`forecast_log/${forecastKey(entry.createdAt)}`, "PUT", entry);
+    await this.request(`forecast_log/${forecastKey(entry.createdAt, entry.horizonMinutes)}`, "PUT", entry);
   }
 
   async logForecastIfAbsent(entry: ForecastLogEntry): Promise<boolean> {
-    const path = `forecast_log/${forecastKey(entry.createdAt)}`;
+    const path = `forecast_log/${forecastKey(entry.createdAt, entry.horizonMinutes)}`;
     const existing = await this.request(path);
     if (existing && typeof existing === "object") return false;
     await this.request(path, "PUT", entry);
@@ -154,7 +153,7 @@ export class FirebaseHistoryStore {
       if (!position.hasChanged || now - position.firstSeenAt >= GPS_UNCHANGED_MS) {
         gpsStatus = "unverified";
       } else {
-        const gap = state.lastPollAt !== null && now - state.lastPollAt > MAX_COLLECTION_GAP_MS;
+        const gap = state.lastPollAt !== null && now - state.lastPollAt > collectionGapMs();
         candidate = state.candidate;
         if (!candidate || gap || distanceMeters(candidate.center, coordinates) > STATION_RADIUS_METERS) {
           let nearest: Station | null = null;
@@ -209,7 +208,7 @@ export class FirebaseHistoryStore {
   async overview(now: number, includeLocations = true): Promise<StationOverview> {
     const state = await this.state();
     const status = state.lastPollAt === null ? "waiting"
-      : now - state.lastPollAt > MAX_COLLECTION_GAP_MS ? "interrupted" : "collecting";
+      : now - state.lastPollAt > collectionGapMs() ? "interrupted" : "collecting";
     return {
       stations: includeLocations ? this.stations(state) : [],
       collection: {
@@ -241,6 +240,14 @@ export class FirebaseHistoryStore {
       entries,
       nextCursor: found.length > PAGE_SIZE ? entries[PAGE_SIZE - 1].id : null,
     };
+  }
+
+  async periodSummary(filter: StationFilter, range?: HistoryRange): Promise<PeriodSummary> {
+    const entries: HistoryEntry[] = [];
+    for await (const entry of this.readingsForExport(filter, false, range)) {
+      entries.push(entry);
+    }
+    return summarizeEntries(entries);
   }
 
   async *readingsForExport(filter: StationFilter, includeLocations: boolean, range?: HistoryRange): AsyncIterableIterator<HistoryEntry> {

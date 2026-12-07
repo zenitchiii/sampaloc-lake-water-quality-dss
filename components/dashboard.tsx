@@ -16,7 +16,7 @@ import { useForecast } from "./use-forecast";
 import type { MapPreview } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel } from "../lib/station-history";
 import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
-import model from "../lib/models/do-model-v1.json";
+import { FORECAST_HORIZONS, HORIZON_LABELS, formatValidWindow, getForecastModel, type ForecastHorizon } from "../lib/do-forecast";
 import "../app/dashboard.css";
 
 type Page = "home" | "history" | "prediction" | "regression" | "prototype";
@@ -146,30 +146,57 @@ function useDeviceReading(source: DashboardSource): DeviceResult {
   return source.kind === "export" ? source.result : live;
 }
 
+function HorizonPicker({ value, onChange }: { value: ForecastHorizon; onChange: (next: ForecastHorizon) => void }) {
+  return (
+    <div className="horizon-picker" role="group" aria-label="Forecast horizon">
+      {FORECAST_HORIZONS.map((h) => (
+        <button
+          key={h}
+          type="button"
+          className={value === h ? "horizon-btn on" : "horizon-btn"}
+          aria-pressed={value === h}
+          onClick={() => onChange(h)}
+        >
+          {HORIZON_LABELS[h]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ForecastBox() {
   const { source } = useDashboard();
-  const result = useForecast(source.kind === "firebase");
+  const [horizon, setHorizon] = useState<ForecastHorizon>(120);
+  const result = useForecast(source.kind === "firebase", horizon);
+  const activeModel = getForecastModel(horizon);
+  const horizonLabel = HORIZON_LABELS[horizon];
+  const header = (
+    <div className="forecast-head">
+      <span className="lbl">Predicted DO · experimental</span>
+      <HorizonPicker value={horizon} onChange={setHorizon} />
+    </div>
+  );
   if (result && !result.ok && result.reason.startsWith("Forecast is validated only")) return <div className="forecast-box">
-    <span className="lbl">Predicted DO · experimental</span>
-    <p className="muted-note" role="status">Forecasts resume at 9:00 AM PHT.</p>
+    {header}
+    <p className="muted-note" role="status">Forecasts resume at 9:00 AM PHT ({formatValidWindow(activeModel.validHours)}).</p>
   </div>;
   if (!result || !result.ok) return <div className="forecast-box">
-    <span className="lbl">Predicted DO · experimental</span>
+    {header}
     <p className="muted-note" role="status">{result?.reason ?? "Loading forecast…"}</p>
   </div>;
   const delta = result.forecast - result.persistence;
   return <div className="forecast-box">
-    <span className="lbl">Predicted DO · experimental</span>
+    {header}
     <span className="forecast-value">{result.forecast.toFixed(2)}<small> mg/L</small>
       <ReadingStatus parameter="do" value={result.forecast} />
       <span className="forecast-delta">{delta >= 0 ? "+" : ""}{delta.toFixed(2)} mg/L</span>
     </span>
     <div className="forecast-detail">
-      <span><b>Target</b> {formatCaptureTime(result.targetTime)}</span>
+      <span><b>Target ({horizonLabel})</b> {formatCaptureTime(result.targetTime)}</span>
       <span><b>Persistence</b> {result.persistence.toFixed(2)} mg/L</span>
       <span><b>Model</b> {result.version}</span>
     </div>
-    <small className="forecast-note">Unvalidated two-hour estimate · compare with persistence.</small>
+    <small className="forecast-note">Unvalidated {horizonLabel} estimate · compare with persistence.</small>
   </div>;
 }
 
@@ -254,8 +281,11 @@ const FEATURE_META: Record<string, { label: string; unit: string; digits: number
 const featureMeta = (feature: string) => FEATURE_META[feature] ?? { label: feature, unit: "", digits: 2 };
 
 export function RegressionView() {
+  const [horizon, setHorizon] = useState<ForecastHorizon>(120);
   const [selected, setSelected] = useState(0);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const model = getForecastModel(horizon);
+  const horizonLabel = HORIZON_LABELS[horizon];
   const safeIndex = Math.min(selected, model.features.length - 1);
   const activeFeature = model.features[safeIndex];
   const meta = featureMeta(activeFeature);
@@ -291,8 +321,11 @@ export function RegressionView() {
 
   return <>
     <div className="page-intro">
-      <div><h1>Regression</h1><p>Multiple linear (Ridge) model for two-hour dissolved oxygen change</p></div>
-      <span className="chip experimental">Experimental · unvalidated</span>
+      <div><h1>Regression</h1><p>Multiple linear (Ridge) model for {horizonLabel} dissolved oxygen change</p></div>
+      <div className="reg-head-controls">
+        <HorizonPicker value={horizon} onChange={(next) => { setHorizon(next); setHoverIdx(null); }} />
+        <span className="chip experimental">Experimental · unvalidated</span>
+      </div>
     </div>
     <div className="reg-kpis">
       <div className="reg-kpi" style={{ "--i": 0 } as CSSProperties}>
@@ -329,7 +362,7 @@ export function RegressionView() {
         </div>
         <div className="interactive-chart">
           <div className="chart-legend">
-            <span><i className="legend-line" />Predicted 2 h DO (mg/L)</span>
+            <span><i className="legend-line" />Predicted {horizonLabel} DO (mg/L)</span>
             <span><i className="legend-band" />Normal DO (5.0–9.0 mg/L)</span>
           </div>
           <svg className="cv reg-trend-svg" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
@@ -407,9 +440,9 @@ export function RegressionView() {
         <div className="rows">
           <Row label="Version" value={model.version} />
           <Row label="Intercept" value={`${model.intercept >= 0 ? "+" : ""}${model.intercept.toFixed(4)} mg/L`} />
-          <Row label="Valid window" value="9:00 AM–2:00 PM PHT" />
+          <Row label="Valid window" value={formatValidWindow(model.validHours)} />
         </div>
-        <p className="model-details">Experimental and unvalidated. The artifact estimates the two-hour change in dissolved oxygen; coefficients apply to standardized features and are not directly comparable across units.</p>
+        <p className="model-details">Experimental and unvalidated. The artifact estimates the {horizonLabel} change in dissolved oxygen; coefficients apply to standardized features and are not directly comparable across units.</p>
       </Card>
     </div>
   </>;

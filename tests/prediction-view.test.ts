@@ -9,7 +9,8 @@ const dashboard = () => read("../components/dashboard.tsx");
 test("forecast hook polls the prediction API every 60 seconds and cleans up", () => {
   const source = hook();
   assert.match(source, /^["']use client["']/m);
-  assert.match(source, /fetch\(\s*["']\/api\/prediction["']/);
+  assert.match(source, /\/api\/prediction/);
+  assert.match(source, /fetch\(\s*endpoint/);
   assert.match(source, /cache:\s*["']no-store["']/);
   assert.match(source, /60_000/);
   assert.match(source, /clearTimeout\(timer\)/);
@@ -32,13 +33,13 @@ test("prediction page replaces the placeholder and names the experimental foreca
 test("dashboard Home shows the same forecast box", () => {
   const source = dashboard();
   assert.match(source, /export function HomeView\([\s\S]*?<ForecastBox \/>/);
-  assert.match(source, /useForecast\(source\.kind === ["']firebase["']\)/);
+  assert.match(source, /useForecast\(source\.kind === ["']firebase["'],\s*horizon\)/);
   assert.match(read("../app/dashboard.css"), /\.dashboard-page \.forecast-box/);
 });
 
 test("regression page shows the fitted artifact and the LODO comparison", () => {
   const source = dashboard();
-  assert.match(source, /import model from ["'][^"']*do-model-v1\.json["']/);
+  assert.match(source, /getForecastModel\(horizon\)/);
   const view = source.match(/export function RegressionView\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.doesNotMatch(view, /UnavailableView/);
   assert.match(view, /model\.version/);

@@ -35,9 +35,11 @@ test("history range parser rejects partial, non-numeric and reversed bounds", ()
 
 test("History date filter defaults to Today and reaches the export query", () => {
   const source = readFileSync(new URL("../components/station-history.tsx", import.meta.url), "utf8");
-  assert.match(source, /useState<"all" \| "today" \| "pick">\("today"\)/);
+  assert.match(source, /useState<"all" \| "today" \| "pick" \| "month">\("today"\)/);
   assert.match(source, /<option value="today">Today<\/option>/);
+  assert.match(source, /<option value="month">Pick month<\/option>/);
   assert.match(source, /type="date"/);
+  assert.match(source, /type="month"/);
   assert.match(source, /query\.set\("from"/);
   for (const file of ["history", "history/export"]) {
     const route = readFileSync(new URL(`../app/api/${file}/route.ts`, import.meta.url), "utf8");

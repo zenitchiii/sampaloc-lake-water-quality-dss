@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PARAMETERS, dateInput, formatTime, nearestPoint, type Parameter } from "../lib/mock-data";
-import { CAPTURE_UNITS, MAX_COLLECTION_GAP_MS } from "../lib/station-history";
+import { CAPTURE_UNITS, CRON_COLLECTION_GAP_MS } from "../lib/station-history";
 import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
 
 const axisNumber = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 3 });
@@ -44,7 +44,7 @@ export default function InteractiveChart({
   const y = (value: number) => bottom - (value - low) / (high - low || 1) * (bottom - top);
   const bandTop = Math.max(top, y(p.hi)), bandBottom = Math.min(bottom, y(p.lo));
   const connected = (index: number, neighbor: number) => values[neighbor] != null &&
-    Math.abs(timestamps[index] - timestamps[neighbor]) <= MAX_COLLECTION_GAP_MS;
+    Math.abs(timestamps[index] - timestamps[neighbor]) <= CRON_COLLECTION_GAP_MS;
   const line = pointsOnly ? "" : values.map((value, index) => value === null ? "" :
     `${connected(index, index - 1) ? "L" : "M"}${x(index)},${y(value)}`).join(" ");
   const index = active === null ? null : Math.min(active, values.length - 1);

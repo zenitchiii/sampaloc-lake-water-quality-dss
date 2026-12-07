@@ -1,13 +1,73 @@
-import model from "./models/do-model-v1.json" with { type: "json" };
+import model2h from "./models/do-model-v1.json" with { type: "json" };
+import multiModels from "./models/do-models-v1.json" with { type: "json" };
+
+export const FORECAST_HORIZONS = [30, 60, 120, 180] as const;
+export type ForecastHorizon = (typeof FORECAST_HORIZONS)[number];
+
+export const HORIZON_LABELS: Record<ForecastHorizon, string> = {
+  30: "30 min",
+  60: "1 hr",
+  120: "2 hr",
+  180: "3 hr",
+};
+
+export type ForecastModelArtifact = {
+  version: string;
+  horizonMinutes: number;
+  validHours: number[];
+  features: string[];
+  mean: number[];
+  scale: number[];
+  coef: number[];
+  intercept: number;
+  trainedOn: {
+    days: number;
+    pairs: number;
+    through: string | null;
+    lodoRMSE: number;
+    persistenceRMSE: number;
+    beatsPersistenceDays: string;
+  };
+  baseline: string;
+  note: string;
+};
+
+const MODELS: Record<ForecastHorizon, ForecastModelArtifact> = {
+  30: multiModels["30"],
+  60: multiModels["60"],
+  120: model2h,
+  180: multiModels["180"],
+};
+
+export function parseForecastHorizon(raw: string | null | undefined): ForecastHorizon | null {
+  if (raw === null || raw === undefined || raw === "") return 120;
+  const n = Number(raw);
+  return FORECAST_HORIZONS.includes(n as ForecastHorizon) ? (n as ForecastHorizon) : null;
+}
+
+export function getForecastModel(horizon: ForecastHorizon = 120): ForecastModelArtifact {
+  return MODELS[horizon] ?? MODELS[120];
+}
+
+export function formatValidWindow(validHours: number[]): string {
+  const fmt = (h: number) => {
+    const hrs = Math.floor(h);
+    const mins = Math.round((h - hrs) * 60);
+    const period = hrs >= 12 ? "PM" : "AM";
+    const h12 = hrs % 12 === 0 ? 12 : hrs % 12;
+    return `${h12}:${String(mins).padStart(2, "0")} ${period}`;
+  };
+  return `${fmt(validHours[0])}–${fmt(validHours[1])} PHT`;
+}
 
 export type Sample = { t: number; pH: number; DO: number; TDS: number; NTU: number; Temp: number };
 export type Forecast =
-  | { ok: true; forecast: number; persistence: number; targetTime: number; version: string }
+  | { ok: true; forecast: number; persistence: number; targetTime: number; version: string; horizonMinutes: ForecastHorizon }
   | { ok: false; reason: string };
 
 const MIN = 60_000;
-const WINDOW = 21;   // buckets needed: DO_sm(t) and DO_sm(t-15) need minutes t-19..t
-const FFILL = 10;    // max minutes a reading is carried forward (must equal FFILL_MIN in ml/features.py)
+const WINDOW = 21; // buckets needed: DO_sm(t) and DO_sm(t-15) need minutes t-19..t
+const FFILL = 10; // max minutes a reading is carried forward (must equal FFILL_MIN in ml/features.py)
 const MAX_POLL_AGE = 3 * MIN;
 
 const manilaHour = (ms: number) => {
@@ -17,8 +77,6 @@ const manilaHour = (ms: number) => {
 
 type Row = [number, number, number, number, number]; // pH DO TDS NTU Temp
 
-/** 1-minute bucket means ending at bucket `end`, then forward-filled (the collector stores CHANGED readings only,
- *  so a missing minute means "unchanged", not "no data"). Mirrors resample('1min').mean().ffill(limit=10). */
 function buckets(samples: Sample[], end: number): (Row | null)[] {
   const n = WINDOW + FFILL;
   const start = end - (n - 1) * MIN;
@@ -36,30 +94,33 @@ function buckets(samples: Sample[], end: number): (Row | null)[] {
     if (b[5]) { last = [b[0] / b[5], b[1] / b[5], b[2] / b[5], b[3] / b[5], b[4] / b[5]]; gap = 0; out[i] = last; }
     else if (last && ++gap <= FFILL) out[i] = last;
   }
-  return out.slice(FFILL); // keep the last WINDOW buckets
+  return out.slice(FFILL);
 }
 
-/** rolling(5, min_periods=3) mean of DO ending at bucket i (training parity) */
 function doSmooth(b: (Row | null)[], i: number) {
   let s = 0, c = 0;
   for (let k = i - 4; k <= i; k++) if (k >= 0 && b[k]) { s += b[k]![1]; c++; }
   return c >= 3 ? s / c : null;
 }
 
-/**
- * samples: history snapshots from at least the last ~35 min (21 min window + 10 min carry-in).
- * opts.lastPollAt: collector's meta.lastPollAt (ms). A steady sensor writes no new snapshots, so freshness
- * must come from the poll time, not from the newest snapshot.
- */
-export function forecastDO(samples: Sample[], now = Date.now(), opts: { lastPollAt?: number } = {}): Forecast {
+export function forecastDO(
+  samples: Sample[],
+  now = Date.now(),
+  opts: { lastPollAt?: number; horizon?: ForecastHorizon } = {},
+): Forecast {
   if (opts.lastPollAt != null && now - opts.lastPollAt > MAX_POLL_AGE)
     return { ok: false, reason: "Collector has not updated recently; no forecast." };
+
+  const horizon: ForecastHorizon = opts.horizon ?? 120;
+  const model = getForecastModel(horizon);
 
   // t = last COMPLETE minute (training rows are full-minute means)
   const tBucket = Math.floor(now / MIN) * MIN - MIN;
   const [lo, hi] = model.validHours;
   const hour = manilaHour(tBucket);
-  if (hour < lo || hour > hi) return { ok: false, reason: `Forecast is validated only for ${lo}:00–${hi}:00 (Asia/Manila).` };
+  const fmtHour = (h: number) => `${Math.floor(h)}:${String(Math.round((h - Math.floor(h)) * 60)).padStart(2, "0")}`;
+  if (hour < lo || hour > hi)
+    return { ok: false, reason: `Forecast is validated only for ${fmtHour(lo)}–${fmtHour(hi)} (Asia/Manila).` };
 
   const b = buckets(samples, tBucket);
   const last = b[WINDOW - 1], doNow = doSmooth(b, WINDOW - 1), do15 = doSmooth(b, WINDOW - 16);
@@ -71,5 +132,12 @@ export function forecastDO(samples: Sample[], now = Date.now(), opts: { lastPoll
   let y = model.intercept;
   for (let i = 0; i < x.length; i++) y += ((x[i] - model.mean[i]) / model.scale[i]) * model.coef[i];
 
-  return { ok: true, forecast: doNow + y, persistence: doNow, targetTime: tBucket + model.horizonMinutes * MIN, version: model.version };
+  return {
+    ok: true,
+    forecast: doNow + y,
+    persistence: doNow,
+    targetTime: tBucket + model.horizonMinutes * MIN,
+    version: model.version,
+    horizonMinutes: horizon,
+  };
 }

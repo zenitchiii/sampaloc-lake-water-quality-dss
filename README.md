@@ -47,9 +47,9 @@ The app has a public landing page and five read-only dashboard views. Sensor ing
 
 - **Landing page (`/`)** — study background, objectives, method, parameter reference ranges, live-polling sensor rail, Sampaloc Lake map, team, FAQs, contact, and institutional footer.
 - **Overview (`/dashboard`)** — latest stored readings with provisional range badges (`Below Normal` / `Normal` / `Above Normal`), collector status, experimental 2-hour DO forecast box, recent DO captures rail, and a 3D lake map.
-- **History (`/dashboard/history`)** — date (`Today`, `Pick a date`, `All`), station (when GPS tracking is enabled), and parameter filters, an interactive range-shaded chart, paginated log, and **Download Excel** (`.xlsx`) for all matching snapshots.
-- **DO prediction (`/dashboard/prediction`)** — experimental 2-hour-ahead Ridge regression DO forecast compared against a persistence baseline (valid for 9:00 AM–2:00 PM PHT inputs).
-- **Regression (`/dashboard/regression`)** — interactive ±2σ DO response trend chart by feature, animated standardized Ridge regression coefficients, leave-one-day-out (LODO) comparison metrics, and model version metadata.
+- **History (`/dashboard/history`)** — date (`Today`, `Pick date`, `Pick month`, `All dates`), station (when GPS tracking is enabled), and parameter filters, an on-page **Period Summary** strip (Average, Min, Max, and status per parameter), an interactive range-shaded chart, paginated log, and **Download Excel** (2-sheet `.xlsx` with `Summary` + `Sensor snapshots` named after the selected month or date).
+- **DO prediction (`/dashboard/prediction`)** — experimental multi-horizon (`30 min`, `1 hr`, `2 hr`, `3 hr`) Ridge regression DO forecast compared against a persistence baseline, paired with a DO threshold decision-support guide.
+- **Regression (`/dashboard/regression`)** — horizon-selectable (`30 min`–`3 hr`) interactive ±2σ DO response trend chart, animated standardized Ridge regression coefficients, leave-one-day-out (LODO) comparison metrics, and model metadata.
 - **3D Prototype (`/dashboard/prototype`)** — interactive Three.js WebGL model of the floating buoy with openable hinged solar lid, live-reading 20×4 LCD texture, exploded view, toggleable lake water, clickable component inspector, and hardware pin / CHEMPRO lab accuracy table.
 - **Live or offline data** — previews a bundled Firebase export by default; enable live reads with environment variables.
 - **Automatic sensor history** — the Node server polls Firebase every 15 seconds and appends changed snapshots to the history Firebase Realtime Database, even with no browser open.
@@ -62,7 +62,7 @@ The app has a public landing page and five read-only dashboard views. Sensor ing
 | Framework | Next.js 16 (App Router) |
 | UI | React 19, TypeScript 5.9, native CSS design tokens |
 | Charts, maps & 3D | Custom SVG/canvas charts, MapLibre GL JS + OpenFreeMap, Three.js (WebGL) |
-| Storage | Firebase Realtime Database (device read-only + server-side history DB) |
+| Storage | Turso cloud SQLite (`@libsql/client`, recommended for long-term LGU storage) or Firebase Realtime Database fallback |
 | Export | `exceljs` |
 | ML training | Python (`ml/`) → versioned JSON artifacts (`lib/models/`) |
 | Tests | `node:test` with TypeScript stripping |
@@ -94,8 +94,11 @@ Copy `.env.example` to `.env.local` and restart the server after changing any of
 | Variable | Purpose |
 |---|---|
 | `FIREBASE_DATABASE_URL` | Realtime Database origin. Leave blank to preview the bundled export. Supplied device: `https://arduinoproject-7c8cf-default-rtdb.firebaseio.com` (read access to `/LSPU_WATER_QUALITY/Data` required). |
-| `HISTORY_FIREBASE_URL` | Realtime Database origin that stores sensor history: `https://sampaloclake-water-quality-dss-default-rtdb.asia-southeast1.firebasedatabase.app`. |
-| `HISTORY_FIREBASE_SECRET` | Database secret for the history database. Server-only; never expose it to the browser or commit it. |
+| `TURSO_DATABASE_URL` | Recommended long-term history DB (`libsql://...` from Turso Free 5 GB tier). When set, history snapshots and permanent daily rollups are written to Turso instead of Firebase #2. |
+| `TURSO_AUTH_TOKEN` | Auth token for your Turso database (server-only; never expose to the browser). |
+| `COLLECTOR_SECRET` | Shared Bearer secret protecting `POST /api/collect` when running on Vercel + Cloudflare Cron (`workers/collector-cron.js`). |
+| `HISTORY_FIREBASE_URL` | Legacy / fallback Realtime Database origin for sensor history when `TURSO_DATABASE_URL` is unset. |
+| `HISTORY_FIREBASE_SECRET` | Database secret for the Firebase history fallback. Server-only; never expose it to the browser or commit it. |
 | `GPS_STATION_TRACKING` | Set to `1` to collect coordinate changes and show station fields/filters. Disabled by default. |
 
 Keep firmware credentials out of the web configuration.

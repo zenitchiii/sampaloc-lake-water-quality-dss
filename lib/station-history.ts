@@ -1,10 +1,16 @@
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
+import type { PeriodSummary } from "./history-store.ts";
 
 export const COLLECTION_INTERVAL_MS = 15_000;
 export const MAX_COLLECTION_GAP_MS = 45_000;
+export const CRON_COLLECTION_GAP_MS = 150_000;
 export const STATION_DWELL_MS = 120_000;
 export const GPS_UNCHANGED_MS = 300_000;
 export const STATION_RADIUS_METERS = 30;
+
+export function collectionGapMs(env: NodeJS.ProcessEnv = process.env): number {
+  return env.VERCEL === "1" || env.COLLECTOR_CRON_MODE === "1" ? CRON_COLLECTION_GAP_MS : MAX_COLLECTION_GAP_MS;
+}
 
 export const CAPTURE_UNITS = { do: " mg/L", ph: "", temp: " °C", tur: " NTU", tds: " µS/cm" };
 
@@ -53,6 +59,7 @@ export type StationOverview = {
 export type HistoryPage = StationOverview & {
   entries: HistoryEntry[];
   nextCursor: number | null;
+  periodSummary?: PeriodSummary;
 };
 export type HistoryResponse = HistoryPage;
 

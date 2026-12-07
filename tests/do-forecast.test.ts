@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { forecastDO, type Sample } from "../lib/do-forecast.ts";
+import { FORECAST_HORIZONS, forecastDO, parseForecastHorizon, type Sample } from "../lib/do-forecast.ts";
 
 const noon = Date.UTC(2026, 11, 15, 4, 0); // 12:00 Asia/Manila
 const t = Math.floor(noon / 60_000) * 60_000 - 60_000; // last complete minute
@@ -46,4 +46,31 @@ test("runtime and training forward-fill limits stay equal", () => {
   const training = readFileSync(new URL("../ml/features.py", import.meta.url), "utf8");
   assert.match(runtime, /FFILL\s*=\s*10\b/);
   assert.match(training, /FFILL_MIN\s*=\s*10\b/);
+});
+
+test("multi-horizon forecasts produce valid targets and enforce horizon-specific Manila windows", () => {
+  assert.equal(parseForecastHorizon(null), 120);
+  assert.equal(parseForecastHorizon("30"), 30);
+  assert.equal(parseForecastHorizon("99"), null);
+
+  for (const horizon of FORECAST_HORIZONS) {
+    const result = forecastDO(steady, noon, { ...fresh, horizon });
+    assert.equal(result.ok, true, `horizon ${horizon}m should succeed at noon`);
+    if (!result.ok) continue;
+    assert.equal(result.horizonMinutes, horizon);
+    assert.equal(result.targetTime, t + horizon * MIN);
+    assert.ok(Number.isFinite(result.forecast));
+  }
+
+  // 1:30 PM Manila: valid for 2h (9:00-14:00) but outside 3h (9:00-13:00)
+  const oneThirtyPm = Date.UTC(2026, 11, 15, 5, 30);
+  const t1330 = Math.floor(oneThirtyPm / MIN) * MIN - MIN;
+  const afternoon: Sample[] = Array.from({ length: 21 }, (_, i) => ({
+    t: t1330 - i * MIN, pH: 7.6, DO: 5.8, TDS: 116.18, NTU: 5.4, Temp: 26.4,
+  }));
+  const r3h = forecastDO(afternoon, oneThirtyPm, { lastPollAt: oneThirtyPm, horizon: 180 });
+  assert.equal(r3h.ok, false);
+  if (!r3h.ok) assert.match(r3h.reason, /9:00–13:00/);
+  const r1h = forecastDO(afternoon, oneThirtyPm, { lastPollAt: oneThirtyPm, horizon: 60 });
+  assert.equal(r1h.ok, true);
 });

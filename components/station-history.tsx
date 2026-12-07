@@ -4,7 +4,7 @@ import { useState } from "react";
 import InteractiveChart from "./interactive-chart";
 import ReadingStatus from "./reading-status";
 import { useStationHistory } from "./use-station-history";
-import { PARAMETERS, PARAMETER_KEYS, dateBounds, dateInput, type Parameter } from "../lib/mock-data";
+import { PARAMETERS, PARAMETER_KEYS, dateBounds, dateInput, formatMonthLabel, monthBounds, monthInput, type Parameter } from "../lib/mock-data";
 import { formatCoordinates, mapPointLink } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel, type GpsStatus, type StationFilter } from "../lib/station-history";
 import { formatCaptureTime } from "../lib/pht-time";
@@ -23,12 +23,37 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
   const parameterName = parameter === "tds" ? "TDS (EC)" : PARAMETERS[parameter].n;
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
-  const [dateFilter, setDateFilter] = useState<"all" | "today" | "pick">("today");
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "pick" | "month">("today");
   const today = dateInput(Date.now());
+  const currentMonth = monthInput(Date.now());
   const [pickedDate, setPickedDate] = useState(today);
-  const bounds = dateFilter === "all" ? null : dateBounds(dateFilter === "today" ? today : pickedDate, dateFilter === "today" ? today : pickedDate);
+  const [pickedMonth, setPickedMonth] = useState(currentMonth);
+  const bounds =
+    dateFilter === "all"
+      ? null
+      : dateFilter === "month"
+        ? monthBounds(pickedMonth)
+        : dateBounds(dateFilter === "today" ? today : pickedDate, dateFilter === "today" ? today : pickedDate);
   const range = bounds ? { from: bounds[0], to: bounds[1] } : undefined;
-  const { page, stations, failed, key } = useStationHistory(station, cursors.at(-1), !(dateFilter === "pick" && !bounds), range);
+  const invalidPeriod = (dateFilter === "pick" || dateFilter === "month") && !bounds;
+  const periodParam =
+    dateFilter === "today" ? today : dateFilter === "pick" ? pickedDate : dateFilter === "month" ? pickedMonth : null;
+  const periodTitle =
+    dateFilter === "month"
+      ? formatMonthLabel(pickedMonth)
+      : dateFilter === "today"
+        ? "Today"
+        : dateFilter === "pick"
+          ? pickedDate
+          : "All dates";
+  const { page, stations, failed, key } = useStationHistory(
+    station,
+    cursors.at(-1),
+    !invalidPeriod,
+    range,
+    cursors.length === 0,
+  );
+  const periodSummary = page?.periodSummary;
   const entries = page?.entries ?? [];
   const points = [...entries].reverse();
   const mixedStations = gpsTracking && new Set(points.map((entry) => entry.stationId)).size > 1;
@@ -48,12 +73,16 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
     try {
       const query = new URLSearchParams({ station: String(station) });
       if (range) { query.set("from", String(range.from)); query.set("to", String(range.to)); }
+      if (periodParam) query.set("period", periodParam);
       const response = await fetch(`/api/history/export?${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Export failed");
+      const disposition = response.headers.get("Content-Disposition") ?? "";
+      const filenameMatch = /filename="([^"]+)"/.exec(disposition);
+      const filename = filenameMatch?.[1] ?? (periodParam ? `sampaloc-lake-${periodParam}.xlsx` : "sampaloc-lake-readings.xlsx");
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "sampaloc-lake-readings.xlsx";
+      link.download = filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -91,13 +120,16 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
           </div>
           <div>
             <label htmlFor="history-date">Date</label>
-            <select id="history-date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value as "all" | "today" | "pick"); setCursors([]); }}>
+            <select id="history-date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value as "all" | "today" | "pick" | "month"); setCursors([]); }}>
               <option value="all">All dates</option>
               <option value="today">Today</option>
               <option value="pick">Pick date</option>
+              <option value="month">Pick month</option>
             </select>
             {dateFilter === "pick" && <input type="date" aria-label="Pick date" value={pickedDate} max={today}
               onChange={(event) => { setPickedDate(event.target.value); setCursors([]); }} />}
+            {dateFilter === "month" && <input type="month" aria-label="Pick month" value={pickedMonth} max={currentMonth}
+              onChange={(event) => { setPickedMonth(event.target.value); setCursors([]); }} />}
           </div>
         </div>
         <div className="history-export-actions">
@@ -106,8 +138,40 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
             onClick={() => void downloadExcel()}>{downloading ? "Preparing Excel…" : "Download Excel"}</button>
         </div>
       </div>
-      {dateFilter === "pick" && !bounds && <p className="muted-note" role="status">Choose a valid date.</p>}
+      {invalidPeriod && <p className="muted-note" role="status">Choose a valid {dateFilter === "month" ? "month" : "date"}.</p>}
       {downloadError && <p className="muted-note" role="status">Could not download the Excel file. Try again.</p>}
+      {periodSummary && periodSummary.totalSnapshots > 0 && (
+        <section className="history-summary" aria-label={`${periodTitle} summary`}>
+          <div className="history-summary-head">
+            <span className="lbl">Period averages · {periodTitle}</span>
+            <span className="muted-note">
+              {periodSummary.totalSnapshots.toLocaleString()} readings · {periodSummary.daysRecorded}{" "}
+              {periodSummary.daysRecorded === 1 ? "day" : "days"}
+            </span>
+          </div>
+          <div className="history-summary-grid">
+            {PARAMETER_KEYS.map((param) => {
+              const stat = periodSummary.parameters[param];
+              const digits = PARAMETERS[param].d;
+              const unitText = CAPTURE_UNITS[param];
+              return (
+                <div className="history-summary-card" key={param}>
+                  <span className="lbl">{param === "tds" ? "TDS (EC)" : PARAMETERS[param].n}</span>
+                  <div className="history-summary-val">
+                    <strong>{stat.avg !== null ? `${stat.avg.toFixed(digits)}${unitText}` : "Unavailable"}</strong>
+                    <ReadingStatus parameter={param} value={stat.avg} />
+                  </div>
+                  <small className="muted-note">
+                    {stat.min !== null && stat.max !== null
+                      ? `Min ${stat.min.toFixed(digits)} · Max ${stat.max.toFixed(digits)}`
+                      : "No valid samples"}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {entries.length > 0 ? <>
         <section className="history-trend" aria-labelledby="history-trend">
           <h2 id="history-trend">{parameterName} over time</h2>

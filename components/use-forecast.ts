@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Forecast } from "../lib/do-forecast.ts";
+import type { Forecast, ForecastHorizon } from "../lib/do-forecast.ts";
 
 export const FORECAST_REFRESH_MS = 60_000;
 
-export function useForecast(enabled = true) {
+export function useForecast(enabled = true, horizon: ForecastHorizon = 120) {
   const [result, setResult] = useState<Forecast | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    const endpoint = horizon === 120 ? "/api/prediction" : `/api/prediction?horizon=${horizon}`;
     const refresh = async () => {
       try {
-        const response = await fetch("/api/prediction", { cache: "no-store", signal: controller.signal });
+        const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Prediction unavailable");
         const next = await response.json() as Forecast;
         if (!controller.signal.aborted) setResult(next);
@@ -25,6 +26,6 @@ export function useForecast(enabled = true) {
     };
     void refresh();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [enabled]);
+  }, [enabled, horizon]);
   return enabled ? result : { ok: false as const, reason: "Connect Firebase to enable live forecasts." };
 }

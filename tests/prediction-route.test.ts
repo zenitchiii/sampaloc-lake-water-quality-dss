@@ -63,8 +63,20 @@ test("valid forecast uses meta freshness and logs once per five-minute bucket", 
   assert.equal(new Set(history.puts.map(({ path }) => path)).size, 1);
   assert.deepEqual(history.puts[0].body, {
     createdAt: noon, targetTime: target, forecast: body.forecast,
-    persistence: 5.8, modelVersion: "do-2h-v1.1-feb2026",
+    persistence: 5.8, modelVersion: "do-2h-v1.1-feb2026", horizonMinutes: 120,
   });
+});
+
+test("prediction route accepts horizon query param and rejects invalid horizons", async () => {
+  const { response } = await at(noon, () => GET(new Request("http://localhost/api/prediction?horizon=60")));
+  assert.equal(response.status, 200);
+  const body = await response.json() as { ok: boolean; horizonMinutes: number; targetTime: number };
+  assert.equal(body.ok, true);
+  assert.equal(body.horizonMinutes, 60);
+  assert.equal(body.targetTime, lastMinute(noon) + 60 * minute);
+
+  const bad = await GET(new Request("http://localhost/api/prediction?horizon=45"));
+  assert.equal(bad.status, 400);
 });
 
 test("stale meta poll refuses a forecast", async () => {

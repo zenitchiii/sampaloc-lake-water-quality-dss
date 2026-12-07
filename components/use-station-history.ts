@@ -3,11 +3,17 @@
 import { useEffect, useState } from "react";
 import { COLLECTION_INTERVAL_MS, type HistoryRange, type HistoryResponse, type StationFilter } from "../lib/station-history";
 
-export function useStationHistory(station: StationFilter, before?: number, enabled = true, range?: HistoryRange) {
+export function useStationHistory(
+  station: StationFilter,
+  before?: number,
+  enabled = true,
+  range?: HistoryRange,
+  includeSummary = false,
+) {
   const [result, setResult] = useState<{ key: string; page: HistoryResponse } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [refreshCount, setRefreshCount] = useState(0);
-  const key = `${station}:${before ?? ""}:${range ? `${range.from}-${range.to}` : ""}`;
+  const key = `${station}:${before ?? ""}:${range ? `${range.from}-${range.to}` : ""}:${includeSummary ? "1" : "0"}`;
 
   useEffect(() => {
     if (!enabled) return;
@@ -15,6 +21,7 @@ export function useStationHistory(station: StationFilter, before?: number, enabl
     const params = new URLSearchParams({ station: String(station) });
     if (before !== undefined) params.set("before", String(before));
     if (range) { params.set("from", String(range.from)); params.set("to", String(range.to)); }
+    if (includeSummary) params.set("includeSummary", "1");
 
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {

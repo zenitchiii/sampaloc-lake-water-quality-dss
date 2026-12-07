@@ -30,6 +30,29 @@ export function dateBounds(start: string, end: string): [number, number] | null 
 }
 
 export const dateInput = (time: number) => new Date(time + 8 * 3600000).toISOString().slice(0, 10);
+export const monthInput = (time: number) => new Date(time + 8 * 3600000).toISOString().slice(0, 7);
+
+export function monthBounds(month: string): [number, number] | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const monthNum = Number(match[2]);
+  if (monthNum < 1 || monthNum > 12) return null;
+  const from = Date.parse(`${match[1]}-${match[2]}-01T00:00:00+08:00`);
+  const nextYear = monthNum === 12 ? year + 1 : year;
+  const nextMonth = monthNum === 12 ? 1 : monthNum + 1;
+  const to = Date.parse(`${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}-01T00:00:00+08:00`);
+  return Number.isFinite(from) && Number.isFinite(to) && from < to ? [from, to] : null;
+}
+
+export function formatMonthLabel(month: string): string {
+  const bounds = monthBounds(month);
+  if (!bounds) return month;
+  return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", month: "long", year: "numeric" }).format(
+    new Date(bounds[0]),
+  );
+}
+
 export { formatShortTime as formatTime } from "./pht-time.ts";
 export function nearestPoint(times: number[], target: number): number {
   return times.reduce((nearest, time, index) => Math.abs(time - target) < Math.abs(times[nearest] - target) ? index : nearest, 0);

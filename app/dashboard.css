@@ -324,6 +324,27 @@
   .dashboard-page .pred-grid { grid-template-columns: 1fr; }
   .dashboard-page .pred-guide .row { flex-wrap: wrap; }
 }
+
+/* History period summary & month picker */
+.dashboard-page .history-filters input[type="month"] { background: var(--in); border: 0; border-radius: 12px; padding: 10px 12px; min-height: 44px; font: inherit; color: inherit; margin-top: 6px; width: 100%; box-sizing: border-box; }
+.dashboard-page .history-summary { margin: 14px 0 18px; }
+.dashboard-page .history-summary-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dashboard-page .history-summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dashboard-page .history-summary-card { background: var(--in); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
+.dashboard-page .history-summary-val { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.dashboard-page .history-summary-val strong { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dashboard-page .history-summary-card small { font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1080px) { .dashboard-page .history-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .dashboard-page .history-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Multi-horizon DO forecast picker */
+.dashboard-page .forecast-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.dashboard-page .forecast-head .lbl { margin: 0; }
+.dashboard-page .reg-head-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dashboard-page .horizon-picker { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--ln); border-radius: 999px; padding: 2px; }
+.dashboard-page .horizon-btn { border: 0; background: transparent; color: var(--mu); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 500; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.dashboard-page .horizon-btn:hover { color: var(--tx); }
+.dashboard-page .horizon-btn.on { background: var(--ink); color: var(--onink); }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-page .reg-kpi, .dashboard-page .coef-row, .dashboard-page .coef-bar, .dashboard-page .reg-line, .dashboard-page .reg-area { animation: none; transition: none; }
 }

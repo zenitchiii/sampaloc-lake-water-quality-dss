@@ -1,20 +1,64 @@
 import { parseFirebaseCoordinates, parseFirebaseReading } from "./firebase-reading.ts";
 import { configuredFirebase, configuredHistoryFirebase, fetchDeviceData, gpsTrackingEnabled, historyAuth } from "./firebase-source.ts";
 import { FirebaseHistoryStore } from "./firebase-history-store.ts";
+import type { HistoryStore } from "./history-store.ts";
+import { TursoHistoryStore } from "./turso-history-store.ts";
 import { COLLECTION_INTERVAL_MS } from "./station-history.ts";
 
-const runtime = globalThis as typeof globalThis & { stationCollectorRunning?: boolean };
+const runtime = globalThis as typeof globalThis & {
+  stationCollectorRunning?: boolean;
+  tursoStore?: { key: string; store: TursoHistoryStore };
+};
 
-export function historyStore(): FirebaseHistoryStore | null {
+export function configuredTursoUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.TURSO_DATABASE_URL?.trim();
+  if (!raw) return null;
+  if (/^(:memory:|(libsql|https?|file):)/i.test(raw)) return raw;
+  throw new Error("TURSO_DATABASE_URL must use libsql:, https:, or file:.");
+}
+
+export function historyStore(): HistoryStore | null {
   const device = configuredFirebase();
+  if (!device) return null;
+
+  const tursoUrl = configuredTursoUrl();
+  if (tursoUrl) {
+    const token = process.env.TURSO_AUTH_TOKEN?.trim() || undefined;
+    const cacheKey = `${tursoUrl}::${device.hostname}`;
+    if (runtime.tursoStore?.key !== cacheKey) {
+      runtime.tursoStore = { key: cacheKey, store: new TursoHistoryStore(tursoUrl, token, device.hostname) };
+    }
+    return runtime.tursoStore.store;
+  }
+
   const origin = configuredHistoryFirebase();
   const secret = historyAuth();
-  if (!device || !origin || !secret) return null;
+  if (!origin || !secret) return null;
   return new FirebaseHistoryStore(origin, secret, fetch, device.hostname);
 }
 
+export type CollectResult =
+  | { ok: true; status: "captured" | "not-ready"; readingStatus: string; capturedAt: number }
+  | { ok: false; reason: string };
+
+export async function collectOnce(now = Date.now()): Promise<CollectResult> {
+  const endpoint = configuredFirebase();
+  if (!endpoint) return { ok: false, reason: "FIREBASE_DATABASE_URL is not configured." };
+  const store = historyStore();
+  if (!store) return { ok: false, reason: "History store is not configured." };
+
+  const data = await fetchDeviceData(endpoint);
+  const sample = parseFirebaseReading(data);
+  if (sample.status === "ready") {
+    const coordinates = gpsTrackingEnabled() ? parseFirebaseCoordinates(data) : null;
+    await store.capture(sample.reading, coordinates, now);
+    return { ok: true, status: "captured", readingStatus: sample.status, capturedAt: now };
+  }
+  return { ok: true, status: "not-ready", readingStatus: sample.status, capturedAt: now };
+}
+
 export function startStationCollector() {
-  if (runtime.stationCollectorRunning) return;
+  if (runtime.stationCollectorRunning || process.env.VERCEL === "1") return;
 
   let endpoint: URL | null;
   try {
@@ -25,29 +69,23 @@ export function startStationCollector() {
   }
   if (!endpoint) return;
 
-  let store: FirebaseHistoryStore | null;
+  let store: HistoryStore | null;
   try {
     store = historyStore();
-  } catch {
-    console.error("Sensor collection requires a valid HISTORY_FIREBASE_URL.");
+  } catch (error) {
+    console.error("Sensor collection history store configuration error.", error);
     return;
   }
   if (!store) {
-    console.error("Sensor history requires HISTORY_FIREBASE_URL and HISTORY_FIREBASE_SECRET.");
+    console.error("Sensor history requires TURSO_DATABASE_URL (recommended) or HISTORY_FIREBASE_URL and HISTORY_FIREBASE_SECRET.");
     return;
   }
-  const history = store;
 
   runtime.stationCollectorRunning = true;
   let failed = false;
   const collect = async () => {
     try {
-      const data = await fetchDeviceData(endpoint);
-      const sample = parseFirebaseReading(data);
-      if (sample.status === "ready") {
-        const coordinates = gpsTrackingEnabled() ? parseFirebaseCoordinates(data) : null;
-        await history.capture(sample.reading, coordinates, Date.now());
-      }
+      await collectOnce(Date.now());
       failed = false;
     } catch (error) {
       if (!failed) console.error("Sensor collection will retry after a failed read or save.", error);
