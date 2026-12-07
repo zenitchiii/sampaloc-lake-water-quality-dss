@@ -17,7 +17,7 @@ A public landing page and read-only dashboard for a BS Computer Engineering stud
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)](https://threejs.org)
-[![Tests](https://img.shields.io/badge/tests-72%20passing-339933)](https://nodejs.org/api/test.html)
+[![Tests](https://img.shields.io/badge/tests-81%20passing-339933)](https://nodejs.org/api/test.html)
 [![Project type](https://img.shields.io/badge/project-student%20research-8A2BE2)](#overview)
 
 ## Table of contents
@@ -41,7 +41,7 @@ A public landing page and read-only dashboard for a BS Computer Engineering stud
 
 Sampaloc Lake in San Pablo City experienced a fish kill in January 2021, and dissolved oxygen changes daily. Building on the floating IoT monitoring buoy developed by Palconan, Patriarca, & Uy (2026), this project tracks five water-quality parameters in near-real time and forecasts dissolved oxygen two hours ahead using Ridge multiple linear regression. The website is a decision-support aid for the San Pablo City LGU — it is supplementary information from a student research project, not an official monitoring service.
 
-The app has a public landing page and five read-only dashboard views. Sensor ingestion happens outside the browser's write permissions via a persistent server-side collector.
+The app has a public landing page and five read-only dashboard views. Sensor ingestion happens outside the browser's write permissions via a server-side collector (triggered every 15 seconds by a Cloudflare Cron Worker on Vercel, or by an in-process timer in local development).
 
 ## Features
 
@@ -52,7 +52,7 @@ The app has a public landing page and five read-only dashboard views. Sensor ing
 - **Regression (`/dashboard/regression`)** — horizon-selectable (`30 min`–`3 hr`) interactive ±2σ DO response trend chart, animated standardized Ridge regression coefficients, leave-one-day-out (LODO) comparison metrics, and model metadata.
 - **3D Prototype (`/dashboard/prototype`)** — interactive Three.js WebGL model of the floating buoy with openable hinged solar lid, live-reading 20×4 LCD texture, exploded view, toggleable lake water, clickable component inspector, and hardware pin / CHEMPRO lab accuracy table.
 - **Live or offline data** — previews a bundled Firebase export by default; enable live reads with environment variables.
-- **Automatic sensor history** — the Node server polls Firebase every 15 seconds and appends changed snapshots to the history Firebase Realtime Database, even with no browser open.
+- **Automatic sensor history** — polls Firebase every 15 seconds and appends changed snapshots to Turso cloud SQLite (or the Firebase history fallback), even with no browser open.
 - **Optional GPS stations** — groups captures into stations by GPS dwell time and distance when enabled.
 
 ## Tech stack
@@ -123,9 +123,9 @@ Reference ranges shown in the UI are provisional inputs, not an official safety 
 
 ### Sensor history
 
-**Download Excel** on History exports all snapshots matching the active date and station filter across every page, with Philippine Time (PHT) timestamps, measurement units, and blank cells for unavailable readings. The collector records value changes in Firebase Realtime Database while the server runs, even with the browser closed. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page and graphs the selected parameter with normal-range shading.
+**Download Excel** on History exports a 2-sheet `.xlsx` workbook (`Summary` + `Sensor snapshots`, named after the selected month or date) covering all snapshots matching the active date and station filter across every page, with Philippine Time (PHT) timestamps, measurement units, and blank cells for unavailable readings. Overview shows recent dissolved-oxygen captures in a scrolling row; History shows ten snapshots per page, an on-page **Period Summary** strip, and graphs the selected parameter with normal-range shading.
 
-Snapshots are stored under `/LSPU_WATER_QUALITY/History/<device-host>/` and read server-side with the database secret. There is no local SQLite file and no snapshot cap. With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified. Run the site as a persistent Node process (e.g. Railway) so the collector records continuously between visits.
+In production on Vercel, a Cloudflare Cron Worker (`workers/collector-cron.js`) runs every minute and calls `POST /api/collect` four times spaced 15 seconds apart (authenticated with `Bearer COLLECTOR_SECRET`). Changed buoy readings are written to **Turso cloud SQLite** (`snapshots` table for raw captures plus permanent `daily_rollups` for long-term LGU reporting). If `TURSO_DATABASE_URL` is not set, the app falls back to Firebase Realtime Database under `/LSPU_WATER_QUALITY/History/<device-host>/`. In local development (`npm.cmd run dev`), `instrumentation.ts` runs the same 15-second collector automatically. With GPS tracking enabled, grouping uses a 30 m radius and two minutes of continuous observations; coordinates unchanged for five minutes are flagged as unverified.
 
 ### 3D station map
 
@@ -146,15 +146,16 @@ The ESP32 reads `/LSPU_WATER_QUALITY/Settings` and updates `/LSPU_WATER_QUALITY/
 app/                  Next.js App Router pages, layouts, favicon, and CSS
   (landing)/           Public landing page
   dashboard/           Overview, history, prediction, regression, prototype routes
-  api/                 Firebase reading, history/export, and prediction endpoints
+  api/                 Firebase reading, collect, history/export, and prediction endpoints
 components/            Dashboard views, 3D prototype viewer, charts, map, rails, status
   landing/             Landing-page sections
-lib/                   Firebase adapters, history store, forecasting, prototype specs, units
+lib/                   Firebase adapters, Turso/Firebase history store, forecasting, prototype specs, units
   models/              Versioned DO forecast model artifacts (JSON)
 ml/                    Offline Python training scripts for the DO forecast model
-scripts/               History maintenance and forecast scoring scripts
+scripts/               History maintenance, Turso migration, model training, and scoring scripts
+workers/               Cloudflare Cron Worker (`collector-cron.js`) for 15-second Vercel polling
 firmware/              Arduino Nano and ESP32 sketches
-instrumentation.ts     Starts the server-side sensor collector on boot
+instrumentation.ts     Starts the local 15-second collector on boot (skipped on Vercel)
 public/images/         Lake photo and team portraits (see ATTRIBUTION.txt)
 tests/                 node:test suites
 ```
@@ -167,10 +168,13 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-To score logged 2-hour DO forecasts against recorded actuals:
+Maintenance & ML scripts:
 
 ```powershell
-npm.cmd run score
+npm.cmd run score          # Score logged 2-hour DO forecasts against recorded actuals
+npm.cmd run train:models   # Retrain 30m/1h/2h/3h DO Ridge models into lib/models/do-models-v1.json
+npm.cmd run migrate:turso  # Migrate legacy Firebase #2 history into Turso cloud SQLite
+npm.cmd run clear:history  # Clear snapshots and daily rollups in Turso (or Firebase #2 fallback)
 ```
 
 ## Team
