@@ -6,13 +6,12 @@ import { CAPTURE_UNITS } from "../lib/station-history";
 import { formatCaptureClock, formatCaptureTime, formatShortTime as formatTime } from "../lib/pht-time";
 
 const axisNumber = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 3 });
-const DEFAULT_MAX_GAP_MS = 10 * 60_000;
 
 export default function InteractiveChart({
-  parameter = "do", values, timestamps, label, revealKey = parameter, pointsOnly = false, maxGapMs = DEFAULT_MAX_GAP_MS,
+  parameter = "do", values, timestamps, label, revealKey = parameter, pointsOnly = false,
 }: {
   parameter?: Parameter; values: (number | null)[]; timestamps: number[]; label: string;
-  revealKey?: string; pointsOnly?: boolean; maxGapMs?: number;
+  revealKey?: string; pointsOnly?: boolean;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const [{ width, height }, setSize] = useState({ width: 640, height: 330 });
@@ -44,25 +43,12 @@ export default function InteractiveChart({
   const x = (index: number) => left + (end === start ? .5 : (timestamps[index] - start) / (end - start)) * (right - left);
   const y = (value: number) => bottom - (value - low) / (high - low || 1) * (bottom - top);
   const bandTop = Math.max(top, y(p.hi)), bandBottom = Math.min(bottom, y(p.lo));
-  const solidParts: string[] = [];
-  const bridgeParts: string[] = [];
-  if (!pointsOnly) {
-    let prevIdx: number | null = null;
-    for (let i = 0; i < values.length; i++) {
-      const value = values[i];
-      if (value === null) continue;
-      if (prevIdx !== null) {
-        const prevVal = values[prevIdx]!;
-        const isContinuous = prevIdx === i - 1 && Math.abs(timestamps[i] - timestamps[prevIdx]) <= maxGapMs;
-        const segment = `M${x(prevIdx)},${y(prevVal)} L${x(i)},${y(value)}`;
-        if (isContinuous) solidParts.push(segment);
-        else bridgeParts.push(segment);
-      }
-      prevIdx = i;
-    }
-  }
-  const solidLine = solidParts.join(" ");
-  const bridgeLine = bridgeParts.join(" ");
+  const validPoints = values
+    .map((value, index) => (value === null ? null : { index, value }))
+    .filter((pt): pt is { index: number; value: number } => pt !== null);
+  const solidLine = pointsOnly
+    ? ""
+    : validPoints.map((pt, idx) => `${idx === 0 ? "M" : "L"}${x(pt.index)},${y(pt.value)}`).join(" ");
   const index = active === null ? null : Math.min(active, values.length - 1);
   const inspected = index === null ? null : values[index];
   const tickIndices = [...new Set([0, Math.floor((timestamps.length - 1) / 2), timestamps.length - 1])];
@@ -73,7 +59,6 @@ export default function InteractiveChart({
   return <div className="interactive-chart">
     <div className="chart-legend">
       <span><i className={pointsOnly ? "legend-point" : "legend-line"} />Captured reading{suffix ? ` (${suffix.trim()})` : ""}</span>
-      {bridgeLine && <span><i className="legend-line legend-gap" />Gap / unavailable</span>}
       <span><i className="legend-band" />Normal range</span>
     </div>
     <svg ref={ref} className="cv" viewBox={`0 0 ${width} ${height}`} role="img" tabIndex={0}
@@ -98,7 +83,6 @@ export default function InteractiveChart({
           <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--ln)" />
           <text x="2" y={y(value) + 4} fill="var(--mu)" fontSize="11">{axisNumber.format(value)}</text>
         </g>)}
-        {bridgeLine && <path d={bridgeLine} fill="none" stroke="var(--or)" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" />}
         {solidLine && <path d={solidLine} fill="none" stroke="var(--or)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
         {values.map((value, i) => value !== null && (
           <circle key={i} cx={x(i)} cy={y(value)} r={pointsOnly ? 4 : 3.5} fill="var(--or)" stroke="var(--card)" strokeWidth="1.5" />

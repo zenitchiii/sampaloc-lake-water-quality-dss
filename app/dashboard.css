@@ -38,7 +38,6 @@
 .dashboard-page .chart-legend span { display:flex; gap:5px; align-items:center; }
 .dashboard-page .legend-line { display:inline-block; width:14px; border-top:2px solid var(--or); }
 .dashboard-page .legend-line.predicted { border-top:2px dashed var(--tx); }
-.dashboard-page .legend-line.legend-gap { border-top:2px dashed var(--or); opacity:.55; }
 .dashboard-page .legend-band { width:12px; height:8px; background:var(--ort); border:1px solid var(--orl); }
 .dashboard-page .interactive-chart .cv { touch-action:pan-y; cursor:crosshair; overflow:visible; }
 .dashboard-page .chart-tooltip { position:absolute; top:48px; left:50%; transform:translateX(-50%); display:grid; gap:5px; width:max-content; max-width:calc(100% - 36px); border:1px solid var(--ln); background:var(--card); color:var(--tx); box-shadow:0 6px 24px #0002; border-radius:12px; padding:12px 16px; pointer-events:none; font-size:11px; z-index:2; }
