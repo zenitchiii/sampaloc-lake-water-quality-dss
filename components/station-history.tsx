@@ -23,29 +23,26 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
   const parameterName = parameterLabel(parameter);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
-  const [dateFilter, setDateFilter] = useState<"all" | "today" | "pick" | "month">("today");
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "month">("today");
   const today = dateInput(Date.now());
   const currentMonth = monthInput(Date.now());
-  const [pickedDate, setPickedDate] = useState(today);
   const [pickedMonth, setPickedMonth] = useState(currentMonth);
   const bounds =
     dateFilter === "all"
       ? null
       : dateFilter === "month"
         ? monthBounds(pickedMonth)
-        : dateBounds(dateFilter === "today" ? today : pickedDate, dateFilter === "today" ? today : pickedDate);
+        : dateBounds(today, today);
   const range = bounds ? { from: bounds[0], to: bounds[1] } : undefined;
-  const invalidPeriod = (dateFilter === "pick" || dateFilter === "month") && !bounds;
+  const invalidPeriod = dateFilter === "month" && !bounds;
   const periodParam =
-    dateFilter === "today" ? today : dateFilter === "pick" ? pickedDate : dateFilter === "month" ? pickedMonth : null;
+    dateFilter === "today" ? today : dateFilter === "month" ? pickedMonth : null;
   const periodTitle =
     dateFilter === "month"
       ? formatMonthLabel(pickedMonth)
       : dateFilter === "today"
         ? "Today"
-        : dateFilter === "pick"
-          ? pickedDate
-          : "All dates";
+        : "All dates";
   const { page, stations, failed, key } = useStationHistory(
     station,
     cursors.at(-1),
@@ -120,15 +117,12 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
           </div>
           <div>
             <label htmlFor="history-date">Date</label>
-            <select id="history-date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value as "all" | "today" | "pick" | "month"); setCursors([]); }}>
+            <select id="history-date" value={dateFilter} onChange={(event) => { setDateFilter(event.target.value as "all" | "today" | "month"); setCursors([]); }}>
               <option value="all">All dates</option>
               <option value="today">Today</option>
-              <option value="pick">Pick date</option>
-              <option value="month">Pick month</option>
+              <option value="month">Month</option>
             </select>
-            {dateFilter === "pick" && <input type="date" aria-label="Pick date" value={pickedDate} max={today}
-              onChange={(event) => { setPickedDate(event.target.value); setCursors([]); }} />}
-            {dateFilter === "month" && <input type="month" aria-label="Pick month" value={pickedMonth} max={currentMonth}
+            {dateFilter === "month" && <input type="month" aria-label="Month" value={pickedMonth} max={currentMonth}
               onChange={(event) => { setPickedMonth(event.target.value); setCursors([]); }} />}
           </div>
         </div>
@@ -138,7 +132,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
             onClick={() => void downloadExcel()}>{downloading ? "Preparing Excel…" : "Download Excel"}</button>
         </div>
       </div>
-      {invalidPeriod && <p className="muted-note" role="status">Choose a valid {dateFilter === "month" ? "month" : "date"}.</p>}
+      {invalidPeriod && <p className="muted-note" role="status">Choose a valid month.</p>}
       {downloadError && <p className="muted-note" role="status">Could not download the Excel file. Try again.</p>}
       {periodSummary && periodSummary.totalSnapshots > 0 && (
         <section className="history-summary" aria-label={`${periodTitle} summary`}>

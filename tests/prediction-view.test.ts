@@ -21,7 +21,8 @@ test("prediction page replaces the placeholder and names the experimental foreca
   const source = dashboard();
   const view = source.match(/export function PredictionView\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(source, /import\s*\{[^}]*useForecast[^}]*\}/s);
-  assert.match(view, /<ForecastBox \/>/);
+  assert.match(view, /<ForecastBox\b/);
+  assert.match(view, /<PredictionVerification\b/);
   assert.doesNotMatch(view, /UnavailableView/);
   assert.match(source, /Experimental/);
   assert.match(source, /Persistence/);
@@ -54,14 +55,14 @@ test("regression page shows the fitted artifact and the LODO comparison", () => 
 });
 
 test("forecast box badges the predicted DO and shows its delta against persistence", () => {
-  const view = dashboard().match(/function ForecastBox\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  const view = dashboard().match(/function ForecastBox\([\s\S]*?(?=\nexport function HomeView)/)?.[0] ?? "";
   assert.match(view, /<ReadingStatus parameter=["']do["'] value=\{result\.forecast\}/);
   assert.match(view, /result\.forecast - result\.persistence/);
   assert.match(view, /forecast-delta/);
 });
 
 test("off-hours forecast gives a resume time instead of an error", () => {
-  const view = dashboard().match(/function ForecastBox\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  const view = dashboard().match(/function ForecastBox\([\s\S]*?(?=\nexport function HomeView)/)?.[0] ?? "";
   assert.match(view, /Forecasts resume at 9:00 AM PHT/);
   assert.match(view, /validated only/);
 });

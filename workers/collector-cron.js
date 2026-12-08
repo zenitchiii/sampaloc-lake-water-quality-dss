@@ -16,7 +16,10 @@ export default {
     if (!env.APP_URL || !env.COLLECTOR_SECRET) return;
     ctx.waitUntil(
       (async () => {
+        const start = Date.now();
         for (let i = 0; i < 4; i++) {
+          const wait = start + i * 15_000 - Date.now();
+          if (wait > 0) await sleep(wait);
           try {
             await fetch(`${env.APP_URL}/api/collect`, {
               method: "POST",
@@ -25,7 +28,6 @@ export default {
           } catch {
             // Continue remaining ticks in this minute even if one call fails.
           }
-          if (i < 3) await sleep(15_000);
         }
       })(),
     );

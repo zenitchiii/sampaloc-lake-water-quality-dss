@@ -22,17 +22,24 @@ if (tursoUrl) {
       sql: "SELECT COUNT(*) AS n FROM daily_rollups WHERE device_ns = ?",
       args: [namespace],
     });
-    console.log(`Turso snapshots found: ${snapRes.rows[0]?.n ?? 0} | daily_rollups: ${rollupRes.rows[0]?.n ?? 0}`);
+    const forecastRes = await client.execute({
+      sql: "SELECT COUNT(*) AS n FROM forecast_log WHERE device_ns = ?",
+      args: [namespace],
+    });
+    console.log(
+      `Turso snapshots found: ${snapRes.rows[0]?.n ?? 0} | daily_rollups: ${rollupRes.rows[0]?.n ?? 0} | forecast_log: ${forecastRes.rows[0]?.n ?? 0}`,
+    );
     if (dryRun) process.exit(0);
 
     await client.batch(
       [
         { sql: "DELETE FROM snapshots WHERE device_ns = ?", args: [namespace] },
         { sql: "DELETE FROM daily_rollups WHERE device_ns = ?", args: [namespace] },
+        { sql: "DELETE FROM forecast_log WHERE device_ns = ?", args: [namespace] },
       ],
       "write",
     );
-    console.log("Turso snapshots and daily rollups cleared. Collector state was left in place.");
+    console.log("Turso snapshots, daily rollups, and forecast log cleared. Collector state was left in place.");
   } finally {
     client.close();
   }

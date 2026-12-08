@@ -11,6 +11,7 @@ import ReadingStatus from "./reading-status";
 import StationHistory from "./station-history";
 import StationMap from "./station-map";
 import PrototypeSection from "./prototype-section";
+import PredictionVerification from "./prediction-verification";
 import { useStationHistory } from "./use-station-history";
 import { useForecast } from "./use-forecast";
 import type { MapPreview } from "../lib/map-locations";
@@ -164,9 +165,17 @@ function HorizonPicker({ value, onChange }: { value: ForecastHorizon; onChange: 
   );
 }
 
-function ForecastBox() {
+function ForecastBox({
+  horizon: controlledHorizon,
+  onHorizonChange,
+}: {
+  horizon?: ForecastHorizon;
+  onHorizonChange?: (h: ForecastHorizon) => void;
+} = {}) {
   const { source } = useDashboard();
-  const [horizon, setHorizon] = useState<ForecastHorizon>(120);
+  const [internalHorizon, setInternalHorizon] = useState<ForecastHorizon>(120);
+  const horizon = controlledHorizon ?? internalHorizon;
+  const setHorizon = onHorizonChange ?? setInternalHorizon;
   const result = useForecast(source.kind === "firebase", horizon);
   const activeModel = getForecastModel(horizon);
   const horizonLabel = HORIZON_LABELS[horizon];
@@ -248,10 +257,12 @@ export function HistoryView() {
 }
 
 export function PredictionView() {
+  const { source } = useDashboard();
+  const [horizon, setHorizon] = useState<ForecastHorizon>(120);
   return <>
     <div className="page-intro"><h1>DO prediction</h1><span className="chip experimental">Experimental</span></div>
     <div className="pred-grid">
-      <Card><ForecastBox /></Card>
+      <Card><ForecastBox horizon={horizon} onHorizonChange={setHorizon} /></Card>
       <Card>
         <span className="lbl">Decision support · DO thresholds</span>
         <div className="rows pred-guide">
@@ -262,7 +273,8 @@ export function PredictionView() {
         <small className="forecast-note">Provisional reference bands for supplementary LGU decision support.</small>
       </Card>
     </div>
-    <p className="model-details">Two-hour-ahead estimate from the last ~20 minutes of sensor readings. Valid only for 9:00 AM–2:00 PM inputs (Asia/Manila). Trained on six days of data and not validated — compare it with the persistence baseline before drawing conclusions.</p>
+    {source.kind === "firebase" && <PredictionVerification horizon={horizon} />}
+    <p className="model-details">Multi-horizon estimate from the last ~20 minutes of sensor readings. Valid only during daytime PHT hours. Trained on six days of data and not validated — compare it with the persistence baseline and live verification trend before drawing conclusions.</p>
   </>;
 }
 

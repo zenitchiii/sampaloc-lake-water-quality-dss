@@ -306,3 +306,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-page .reg-kpi, .dashboard-page .coef-row, .dashboard-page .coef-bar, .dashboard-page .reg-line, .dashboard-page .reg-area { animation: none; transition: none; }
 }
+
+.dashboard-page .pred-verify { margin-top: 16px; }
+.dashboard-page .pred-verify-head { margin-bottom: 14px; }
+.dashboard-page .pred-verify-head .muted-note { margin: 4px 0 0; }
+.dashboard-page .pred-verify-kpis { margin-bottom: 16px; }
