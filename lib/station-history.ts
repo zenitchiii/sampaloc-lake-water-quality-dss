@@ -61,7 +61,6 @@ export type HistoryPage = StationOverview & {
   nextCursor: number | null;
   periodSummary?: PeriodSummary;
 };
-export type HistoryResponse = HistoryPage;
 
 export function distanceMeters(a: Coordinates, b: Coordinates) {
   const radians = Math.PI / 180;

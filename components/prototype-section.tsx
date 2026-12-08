@@ -72,7 +72,6 @@ export default function PrototypeSection({ reading }: { reading: FirebaseReading
         <div className="card proto-viewer-card">
           <PrototypeViewer
             reading={reading}
-            selectedPart={selectedPart}
             onSelectPart={selectAndFocus}
             focusRequest={focusRequest}
           />

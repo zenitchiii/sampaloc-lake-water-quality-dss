@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, ViewTransition, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
-import { PARAMETERS as P, PARAMETER_KEYS } from "../lib/mock-data";
+import { PARAMETERS as P, PARAMETER_KEYS, parameterLabel } from "../lib/mock-data";
 import type { FirebaseResult } from "../lib/firebase-reading";
 import Rail from "./rail";
 import BrandLogo from "./brand-logo";
@@ -218,7 +218,7 @@ export function HomeView({ preview }: { preview: MapPreview }) {
         {device.status === "ready" ?
           <div className="rows">{PARAMETER_KEYS.map((key) => {
             const value = device.reading[key];
-            return <Row key={key} label={key === "tds" ? "TDS (EC)" : P[key].n}
+            return <Row key={key} label={parameterLabel(key)}
               value={value === null ? "Unavailable" : value.toString() + CAPTURE_UNITS[key]}
               detail={<ReadingStatus parameter={key} value={value} />}
               flashKey={value} />;

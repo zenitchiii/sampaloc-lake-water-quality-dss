@@ -1,12 +1,12 @@
-import type { ForecastLogEntry } from "./firebase-history-store.ts";
+import type { ForecastLogEntry } from "./history-store.ts";
+import { phtDayString } from "./pht-time.ts";
 
 export type ActualReading = { t: number; do: number };
-export type ScoredPair = { day: string; forecast: number; persistence: number; actual: number };
+type ScoredPair = { day: string; forecast: number; persistence: number; actual: number };
 export type Metrics = { n: number; rmse: number | null; mae: number | null; r2: number | null };
 export type Score = { model: Metrics; persistence: Metrics; modelWins: number | null };
-export type Match = { scored: ScoredPair[]; unscored: string[] };
+type Match = { scored: ScoredPair[]; unscored: string[] };
 const MAX_GAP_MS = 10 * 60_000;
-const manilaDay = (ms: number) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
 
 /** Changed-only history: actual DO is the last snapshot at or before target, valid only if the next
  *  snapshot is within ten minutes. A wider gap means the reading is unverified, not a real measurement. */
@@ -21,7 +21,7 @@ export function matchForecasts(entries: ForecastLogEntry[], readings: ActualRead
       if (reading.t <= forecast.targetTime) before = reading;
       else { after = reading; break; }
     }
-    const day = manilaDay(forecast.createdAt);
+    const day = phtDayString(forecast.createdAt);
     if (!before || (before.t < forecast.targetTime && (!after || after.t - before.t > MAX_GAP_MS))) { unscored.push(day); continue; }
     scored.push({ day, forecast: forecast.forecast, persistence: forecast.persistence, actual: before.do });
   }

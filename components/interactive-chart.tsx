@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PARAMETERS, dateInput, formatTime, nearestPoint, type Parameter } from "../lib/mock-data";
+import { PARAMETERS, dateInput, nearestPoint, type Parameter } from "../lib/mock-data";
 import { CAPTURE_UNITS, CRON_COLLECTION_GAP_MS } from "../lib/station-history";
-import { formatCaptureClock, formatCaptureTime } from "../lib/pht-time";
+import { formatCaptureClock, formatCaptureTime, formatShortTime as formatTime } from "../lib/pht-time";
 
 const axisNumber = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 3 });
 

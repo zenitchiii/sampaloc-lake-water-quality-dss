@@ -13,7 +13,6 @@ import {
 
 type ViewerProps = {
   reading: FirebaseReading | null;
-  selectedPart: PrototypePartId;
   onSelectPart: (id: PrototypePartId) => void;
   focusRequest: { part: PrototypePartId; seq: number } | null;
 };
@@ -163,7 +162,7 @@ function tagGroup(object: THREE.Object3D, partId: PrototypePartId) {
   });
 }
 
-export default function PrototypeViewer({ reading, selectedPart, onSelectPart, focusRequest }: ViewerProps) {
+export default function PrototypeViewer({ reading, onSelectPart, focusRequest }: ViewerProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [lidOpen, setLidOpen] = useState(false);
   const [exploded, setExploded] = useState(false);
@@ -177,7 +176,6 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
     exploded: false,
     showWater: true,
     autoRotate: true,
-    selectedPart,
   });
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const lcdCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -197,9 +195,6 @@ export default function PrototypeViewer({ reading, selectedPart, onSelectPart, f
   useEffect(() => {
     stateRef.current.autoRotate = autoRotate;
   }, [autoRotate]);
-  useEffect(() => {
-    stateRef.current.selectedPart = selectedPart;
-  }, [selectedPart]);
 
   // Keep the 3D LCD texture synchronized with live dashboard readings
   useEffect(() => {

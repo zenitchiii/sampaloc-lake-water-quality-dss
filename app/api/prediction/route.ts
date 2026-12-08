@@ -1,5 +1,6 @@
 import { forecastDO, parseForecastHorizon, type Sample } from "../../../lib/do-forecast.ts";
 import type { ForecastLogEntry } from "../../../lib/history-store.ts";
+import { PHT_OFFSET_MS } from "../../../lib/pht-time.ts";
 import { historyStore } from "../../../lib/station-collector.ts";
 
 export const runtime = "nodejs";
@@ -9,7 +10,7 @@ const WINDOW_MS = 35 * 60_000;
 const LOG_END_MINUTES = 13 * 60 + 55; // last logged 2h forecast is verifiable by 16:00
 
 function inLogWindow(now: number): boolean {
-  const day = new Date(now + 8 * 3600_000); // Asia/Manila, no DST
+  const day = new Date(now + PHT_OFFSET_MS); // Asia/Manila, no DST
   return day.getUTCFullYear() === 2026 && day.getUTCMonth() === 11 &&
     day.getUTCDate() >= 15 && day.getUTCDate() <= 17 &&
     day.getUTCHours() * 60 + day.getUTCMinutes() < LOG_END_MINUTES;

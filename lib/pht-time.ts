@@ -1,3 +1,13 @@
+export const PHT_OFFSET_MS = 8 * 3600_000;
+
+export function phtDayString(timestamp: number): string {
+  return new Date(timestamp + PHT_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function phtMonthString(timestamp: number): string {
+  return new Date(timestamp + PHT_OFFSET_MS).toISOString().slice(0, 7);
+}
+
 function phtFormatter(options: Intl.DateTimeFormatOptions) {
   const formatter = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Manila",

@@ -1,5 +1,5 @@
-import model2h from "./models/do-model-v1.json" with { type: "json" };
 import multiModels from "./models/do-models-v1.json" with { type: "json" };
+import { PHT_OFFSET_MS } from "./pht-time.ts";
 
 export const FORECAST_HORIZONS = [30, 60, 120, 180] as const;
 export type ForecastHorizon = (typeof FORECAST_HORIZONS)[number];
@@ -11,7 +11,7 @@ export const HORIZON_LABELS: Record<ForecastHorizon, string> = {
   180: "3 hr",
 };
 
-export type ForecastModelArtifact = {
+type ForecastModelArtifact = {
   version: string;
   horizonMinutes: number;
   validHours: number[];
@@ -35,7 +35,7 @@ export type ForecastModelArtifact = {
 const MODELS: Record<ForecastHorizon, ForecastModelArtifact> = {
   30: multiModels["30"],
   60: multiModels["60"],
-  120: model2h,
+  120: multiModels["120"],
   180: multiModels["180"],
 };
 
@@ -49,13 +49,18 @@ export function getForecastModel(horizon: ForecastHorizon = 120): ForecastModelA
   return MODELS[horizon] ?? MODELS[120];
 }
 
+function splitHour(h: number): [number, string] {
+  const hrs = Math.floor(h);
+  const mins = String(Math.round((h - hrs) * 60)).padStart(2, "0");
+  return [hrs, mins];
+}
+
 export function formatValidWindow(validHours: number[]): string {
   const fmt = (h: number) => {
-    const hrs = Math.floor(h);
-    const mins = Math.round((h - hrs) * 60);
+    const [hrs, mins] = splitHour(h);
     const period = hrs >= 12 ? "PM" : "AM";
     const h12 = hrs % 12 === 0 ? 12 : hrs % 12;
-    return `${h12}:${String(mins).padStart(2, "0")} ${period}`;
+    return `${h12}:${mins} ${period}`;
   };
   return `${fmt(validHours[0])}–${fmt(validHours[1])} PHT`;
 }
@@ -67,11 +72,11 @@ export type Forecast =
 
 const MIN = 60_000;
 const WINDOW = 21; // buckets needed: DO_sm(t) and DO_sm(t-15) need minutes t-19..t
-const FFILL = 10; // max minutes a reading is carried forward (must equal FFILL_MIN in ml/features.py)
+const FFILL = 10; // max minutes a reading is carried forward (must equal FFILL_MIN in scripts/train-do-models.ts)
 const MAX_POLL_AGE = 3 * MIN;
 
 const manilaHour = (ms: number) => {
-  const d = new Date(ms + 8 * 3600_000); // Asia/Manila = UTC+8, no DST
+  const d = new Date(ms + PHT_OFFSET_MS); // Asia/Manila = UTC+8, no DST
   return d.getUTCHours() + d.getUTCMinutes() / 60;
 };
 
@@ -118,9 +123,12 @@ export function forecastDO(
   const tBucket = Math.floor(now / MIN) * MIN - MIN;
   const [lo, hi] = model.validHours;
   const hour = manilaHour(tBucket);
-  const fmtHour = (h: number) => `${Math.floor(h)}:${String(Math.round((h - Math.floor(h)) * 60)).padStart(2, "0")}`;
+  const fmt24 = (h: number) => {
+    const [hrs, mins] = splitHour(h);
+    return `${hrs}:${mins}`;
+  };
   if (hour < lo || hour > hi)
-    return { ok: false, reason: `Forecast is validated only for ${fmtHour(lo)}–${fmtHour(hi)} (Asia/Manila).` };
+    return { ok: false, reason: `Forecast is validated only for ${fmt24(lo)}–${fmt24(hi)} (Asia/Manila).` };
 
   const b = buckets(samples, tBucket);
   const last = b[WINDOW - 1], doNow = doSmooth(b, WINDOW - 1), do15 = doSmooth(b, WINDOW - 16);

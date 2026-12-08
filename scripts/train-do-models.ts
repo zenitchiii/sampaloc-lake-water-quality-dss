@@ -1,7 +1,6 @@
 /**
  * Train multi-horizon Ridge DO forecast artifacts (30m, 1h, 2h, 3h) with LODO cross-validation.
- * Matches ml/data.py (Hampel 5-min spike filter), ml/features.py (1-min mean + 10-min ffill),
- * and ml/train.py (StandardScaler + Ridge delta prediction).
+ * Applies a Hampel 5-min spike filter, 1-min mean + 10-min forward-fill, and StandardScaler + Ridge delta prediction.
  *
  * Usage:
  *   npm run train:models -- --file path/to/feb.xlsx --out lib/models/do-models-v1.json --tag v1.2-feb2026
@@ -20,6 +19,7 @@ const HORIZONS = [
   { horizonMinutes: 180, label: "3h", validHours: [9, 13] as [number, number] },
 ];
 const ALPHAS = [10, 100, 1000, 3000];
+const FFILL_MIN = 10;
 const PHT_OFFSET = 8 * 3600_000;
 
 function median(values: number[]): number {
@@ -187,7 +187,7 @@ function buildPairs(byDay: Map<string, RawRow[]>, horizonMinutes: number, validH
           last[i] = b.sum[i] / b.cnt[i];
           gap[i] = 0;
           row[i] = last[i];
-        } else if (last[i] !== null && ++gap[i] <= 10) {
+        } else if (last[i] !== null && ++gap[i] <= FFILL_MIN) {
           row[i] = last[i];
         }
       }

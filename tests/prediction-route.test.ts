@@ -56,7 +56,7 @@ test("valid forecast uses meta freshness and logs once per five-minute bucket", 
   const target = lastMinute(noon) + 120 * minute;
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
-  assert.ok(Math.abs(body.forecast - 6.376003209268385) < 1e-9);
+  assert.ok(Math.abs(body.forecast - 6.370961913614996) < 1e-9);
   assert.equal(body.persistence, 5.8);
   assert.equal(body.targetTime, target);
   assert.equal(body.version, "do-2h-v1.1-feb2026");

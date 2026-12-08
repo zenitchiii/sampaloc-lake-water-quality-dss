@@ -30,7 +30,7 @@ test("steady readings use the last complete minute and the retrained artifact", 
   assert.equal(result.version, "do-2h-v1.1-feb2026");
   assert.equal(result.persistence, 5.8);
   assert.equal(result.targetTime, t + 120 * MIN);
-  assert.ok(Math.abs(result.forecast - 6.376003209268385) < 1e-9);
+  assert.ok(Math.abs(result.forecast - 6.370961913614996) < 1e-9);
 });
 
 test("missing minutes are carried forward up to ten minutes", () => {
@@ -43,7 +43,7 @@ test("missing minutes are carried forward up to ten minutes", () => {
 
 test("runtime and training forward-fill limits stay equal", () => {
   const runtime = readFileSync(new URL("../lib/do-forecast.ts", import.meta.url), "utf8");
-  const training = readFileSync(new URL("../ml/features.py", import.meta.url), "utf8");
+  const training = readFileSync(new URL("../scripts/train-do-models.ts", import.meta.url), "utf8");
   assert.match(runtime, /FFILL\s*=\s*10\b/);
   assert.match(training, /FFILL_MIN\s*=\s*10\b/);
 });

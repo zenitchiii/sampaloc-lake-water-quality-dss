@@ -1,6 +1,23 @@
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
 import { PARAMETER_KEYS, type Parameter } from "./mock-data.ts";
-import type { HistoryEntry, HistoryPage, HistoryRange, StationFilter, StationOverview } from "./station-history.ts";
+import { phtDayString } from "./pht-time.ts";
+import {
+  COLLECTION_INTERVAL_MS,
+  GPS_UNCHANGED_MS,
+  STATION_DWELL_MS,
+  STATION_RADIUS_METERS,
+  collectionGapMs,
+  distanceMeters,
+  type GpsStatus,
+  type HistoryEntry,
+  type HistoryPage,
+  type HistoryRange,
+  type Station,
+  type StationFilter,
+  type StationOverview,
+} from "./station-history.ts";
+
+export { phtDayString };
 
 export type ParameterStats = {
   avg: number | null;
@@ -53,10 +70,176 @@ export interface HistoryStore {
   forecastLog(): Promise<ForecastLogEntry[]>;
 }
 
-const PHT_OFFSET_MS = 8 * 3600_000;
+export type ObservedPosition = { coordinates: Coordinates; firstSeenAt: number; hasChanged: boolean };
+export type Candidate = { center: Coordinates; since: number; stationId: number | null };
+export type CollectorState = {
+  lastPollAt: number | null;
+  lastRecord: string | null;
+  position: ObservedPosition | null;
+  candidate: Candidate | null;
+  gpsStatus: GpsStatus | null;
+  lastReadingId?: number;
+  stations: Record<string, Station>;
+};
 
-export function phtDayString(timestamp: number): string {
-  return new Date(timestamp + PHT_OFFSET_MS).toISOString().slice(0, 10);
+export function createInitialCollectorState(): CollectorState {
+  return { lastPollAt: null, lastRecord: null, position: null, candidate: null, gpsStatus: null, stations: {} };
+}
+
+export function historyNamespace(hostname: string): string {
+  return hostname.replace(/[^a-zA-Z0-9-]/g, "-");
+}
+
+export function forecastBucketKey(createdAt: number, horizonMinutes?: number): string {
+  const base = String(Math.floor(createdAt / 300_000)).padStart(12, "0");
+  return horizonMinutes && horizonMinutes !== 120 ? `${base}-h${horizonMinutes}` : base;
+}
+
+export function sortedStations(state: CollectorState): Station[] {
+  return Object.values(state.stations).sort((a, b) => a.id - b.id);
+}
+
+export type CollectorTransition =
+  | { skipped: true }
+  | {
+      skipped: false;
+      nextState: CollectorState;
+      changed: boolean;
+      newStation: Station | null;
+      assignedStationId: number | null;
+      gpsStatus: GpsStatus;
+      gpsObservedAt: number | null;
+    };
+
+export function advanceCollectorState(
+  state: CollectorState,
+  reading: FirebaseReading,
+  coordinates: Coordinates | null,
+  now: number,
+): CollectorTransition {
+  if (state.lastPollAt !== null && now - state.lastPollAt < COLLECTION_INTERVAL_MS / 2) {
+    return { skipped: true };
+  }
+
+  let position = state.position;
+  let candidate: Candidate | null = null;
+  let gpsStatus: GpsStatus = "missing";
+  let newStation: Station | null = null;
+  const stations = { ...state.stations };
+
+  if (coordinates) {
+    if (
+      !position ||
+      position.coordinates.latitude !== coordinates.latitude ||
+      position.coordinates.longitude !== coordinates.longitude
+    ) {
+      position = { coordinates, firstSeenAt: now, hasChanged: position !== null };
+    }
+    if (!position.hasChanged || now - position.firstSeenAt >= GPS_UNCHANGED_MS) {
+      gpsStatus = "unverified";
+    } else {
+      const gap = state.lastPollAt !== null && now - state.lastPollAt > collectionGapMs();
+      candidate = state.candidate ? { ...state.candidate } : null;
+      if (!candidate || gap || distanceMeters(candidate.center, coordinates) > STATION_RADIUS_METERS) {
+        let nearest: Station | null = null;
+        let best = STATION_RADIUS_METERS;
+        for (const station of sortedStations({ ...state, stations })) {
+          const distance = distanceMeters(station, coordinates);
+          if (distance <= STATION_RADIUS_METERS && (nearest === null || distance < best)) {
+            nearest = station;
+            best = distance;
+          }
+        }
+        candidate = { center: nearest ?? coordinates, since: now, stationId: nearest?.id ?? null };
+      }
+      gpsStatus = "settling";
+      if (now - candidate.since >= STATION_DWELL_MS) {
+        gpsStatus = "assigned";
+        if (candidate.stationId === null) {
+          const id = Math.max(0, ...sortedStations({ ...state, stations }).map((s) => s.id)) + 1;
+          candidate.stationId = id;
+          newStation = { id, ...candidate.center };
+          stations[String(id)] = newStation;
+        }
+      }
+    }
+  }
+
+  const record = JSON.stringify([coordinates, reading]);
+  const assignedStationId = gpsStatus === "assigned" ? candidate?.stationId ?? null : null;
+  const nextState: CollectorState = {
+    ...state,
+    lastPollAt: now,
+    lastRecord: record,
+    position,
+    candidate,
+    gpsStatus,
+    stations,
+  };
+
+  return {
+    skipped: false,
+    nextState,
+    changed: record !== state.lastRecord,
+    newStation,
+    assignedStationId,
+    gpsStatus,
+    gpsObservedAt: coordinates ? position?.firstSeenAt ?? null : null,
+  };
+}
+
+export function buildStationOverview(
+  state: CollectorState,
+  now: number,
+  includeLocations: boolean,
+): StationOverview {
+  const status =
+    state.lastPollAt === null
+      ? "waiting"
+      : now - state.lastPollAt > collectionGapMs()
+        ? "interrupted"
+        : "collecting";
+  return {
+    stations: includeLocations ? sortedStations(state) : [],
+    collection: {
+      status,
+      lastPollAt: state.lastPollAt,
+      gpsStatus: includeLocations && status === "collecting" ? state.gpsStatus : null,
+      stationId:
+        includeLocations && status === "collecting" && state.gpsStatus === "assigned"
+          ? state.candidate?.stationId ?? null
+          : null,
+      coordinates: includeLocations ? state.position?.coordinates ?? null : null,
+      gpsObservedAt: includeLocations ? state.position?.firstSeenAt ?? null : null,
+    },
+  };
+}
+
+export function maskHistoryEntry(
+  raw: {
+    id: number;
+    capturedAt: number;
+    stationId: number | null;
+    gpsObservedAt: number | null;
+    gpsStatus: GpsStatus;
+    latitude: number | null;
+    longitude: number | null;
+    reading: FirebaseReading;
+  },
+  includeLocations: boolean,
+): HistoryEntry {
+  return {
+    id: raw.id,
+    capturedAt: raw.capturedAt,
+    stationId: includeLocations ? raw.stationId : null,
+    gpsObservedAt: includeLocations ? raw.gpsObservedAt : null,
+    gpsStatus: includeLocations ? raw.gpsStatus : "missing",
+    coordinates:
+      includeLocations && raw.latitude !== null && raw.longitude !== null
+        ? { latitude: raw.latitude, longitude: raw.longitude }
+        : null,
+    reading: raw.reading,
+  };
 }
 
 type Acc = { sum: number; count: number; min: number | null; max: number | null };

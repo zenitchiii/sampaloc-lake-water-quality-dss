@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { COLLECTION_INTERVAL_MS, type HistoryRange, type HistoryResponse, type StationFilter } from "../lib/station-history";
+import { COLLECTION_INTERVAL_MS, type HistoryPage, type HistoryRange, type StationFilter } from "../lib/station-history";
 
 export function useStationHistory(
   station: StationFilter,
@@ -10,7 +10,7 @@ export function useStationHistory(
   range?: HistoryRange,
   includeSummary = false,
 ) {
-  const [result, setResult] = useState<{ key: string; page: HistoryResponse } | null>(null);
+  const [result, setResult] = useState<{ key: string; page: HistoryPage } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const key = `${station}:${before ?? ""}:${range ? `${range.from}-${range.to}` : ""}:${includeSummary ? "1" : "0"}`;
@@ -28,7 +28,7 @@ export function useStationHistory(
       try {
         const response = await fetch(`/api/history?${params}`, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("History unavailable");
-        const page: HistoryResponse = await response.json();
+        const page: HistoryPage = await response.json();
         if (!controller.signal.aborted) {
           setResult({ key, page });
           setFailure(null);

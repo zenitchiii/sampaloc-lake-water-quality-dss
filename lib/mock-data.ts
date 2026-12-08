@@ -1,4 +1,5 @@
-// shortcut: deterministic prototype data, replace with the Firebase contract when supplied.
+import { phtDayString, phtMonthString } from "./pht-time.ts";
+
 export const PARAMETERS = {
   do: { n: "Dissolved oxygen", s: "DO", u: "mg/L", lo: 5, hi: 9, y: [2, 10], d: 1 },
   temp: { n: "Temperature", s: "Temp", u: "°C", lo: 25, hi: 32, y: [20, 34], d: 1 },
@@ -14,8 +15,9 @@ export function rangeStatus(key: Parameter, value: number | null) {
   return value < PARAMETERS[key].lo ? "Below Normal" : value > PARAMETERS[key].hi ? "Above Normal" : "Normal";
 }
 
-export const formatValue = (key: Parameter, value: number) => value.toFixed(PARAMETERS[key].d);
-export const unit = (key: Parameter) => PARAMETERS[key].u ? " " + PARAMETERS[key].u : "";
+export function parameterLabel(key: Parameter): string {
+  return key === "tds" ? "TDS (EC)" : PARAMETERS[key].n;
+}
 
 const DAY = 86400000;
 
@@ -23,14 +25,14 @@ export function dateBounds(start: string, end: string): [number, number] | null 
   const parse = (value: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
     const time = Date.parse(`${value}T00:00:00+08:00`);
-    return Number.isFinite(time) && new Date(time + 8 * 3600000).toISOString().slice(0, 10) === value ? time : NaN;
+    return Number.isFinite(time) && phtDayString(time) === value ? time : NaN;
   };
   const from = parse(start), through = parse(end);
   return Number.isFinite(from) && Number.isFinite(through) && from <= through ? [from, through + DAY] : null;
 }
 
-export const dateInput = (time: number) => new Date(time + 8 * 3600000).toISOString().slice(0, 10);
-export const monthInput = (time: number) => new Date(time + 8 * 3600000).toISOString().slice(0, 7);
+export const dateInput = phtDayString;
+export const monthInput = phtMonthString;
 
 export function monthBounds(month: string): [number, number] | null {
   const match = /^(\d{4})-(\d{2})$/.exec(month);
@@ -53,7 +55,6 @@ export function formatMonthLabel(month: string): string {
   );
 }
 
-export { formatShortTime as formatTime } from "./pht-time.ts";
 export function nearestPoint(times: number[], target: number): number {
   return times.reduce((nearest, time, index) => Math.abs(time - target) < Math.abs(times[nearest] - target) ? index : nearest, 0);
 }

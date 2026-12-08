@@ -1,10 +1,8 @@
 import ExcelJS from "exceljs";
 import { summarizeEntries, type PeriodSummary } from "./history-store.ts";
-import { PARAMETERS, PARAMETER_KEYS, formatMonthLabel, rangeStatus } from "./mock-data.ts";
-import { formatCaptureTime } from "./pht-time.ts";
+import { PARAMETERS, PARAMETER_KEYS, formatMonthLabel, parameterLabel, rangeStatus } from "./mock-data.ts";
+import { PHT_OFFSET_MS, formatCaptureTime } from "./pht-time.ts";
 import { CAPTURE_UNITS, stationLabel, type HistoryEntry, type StationFilter } from "./station-history.ts";
-
-const phtOffset = 8 * 60 * 60 * 1000;
 
 export function parsePeriodMeta(period: string | null): { filename: string; label: string } {
   if (period && /^\d{4}-\d{2}$/.test(period)) {
@@ -79,7 +77,7 @@ function addSummarySheet(
     const stat = summary.parameters[key];
     const round = (v: number | null) => (v === null ? null : Number(v.toFixed(2)));
     const row = sheet.addRow([
-      key === "tds" ? "TDS (EC)" : meta.n,
+      parameterLabel(key),
       meta.u || "—",
       round(stat.avg),
       round(stat.min),
@@ -179,7 +177,7 @@ export async function buildHistoryWorkbook(
     if (sheet.rowCount === 1_048_576) sheet = addSnapshotSheet(workbook, ++sheetNumber, opts.locations);
     const reading = entry.reading;
     sheet.addRow([
-      new Date(entry.capturedAt + phtOffset),
+      new Date(entry.capturedAt + PHT_OFFSET_MS),
       reading.do, reading.temp, reading.ph, reading.tur, reading.tds,
       ...(opts.locations ? [stationLabel(entry.stationId), entry.coordinates?.latitude, entry.coordinates?.longitude] : []),
     ]);

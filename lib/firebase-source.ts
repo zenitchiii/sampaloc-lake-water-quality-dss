@@ -4,30 +4,30 @@ export function gpsTrackingEnabled() {
   return process.env.GPS_STATION_TRACKING === "1";
 }
 
-export function configuredFirebase(): URL | null {
-  const value = process.env.FIREBASE_DATABASE_URL?.trim();
+const FIREBASE_HOST_RE = /^([a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)$/;
+
+function parseFirebaseOrigin(envName: "FIREBASE_DATABASE_URL" | "HISTORY_FIREBASE_URL"): URL | null {
+  const value = process.env[envName]?.trim();
   if (!value) return null;
 
   const url = new URL(value);
-  if (url.protocol !== "https:" ||
-      !/^([a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)$/.test(url.hostname) ||
-      url.port || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-    throw new Error("FIREBASE_DATABASE_URL must be a Firebase Realtime Database origin.");
+  if (
+    url.protocol !== "https:" ||
+    !FIREBASE_HOST_RE.test(url.hostname) ||
+    url.port || url.username || url.password || url.pathname !== "/" || url.search || url.hash
+  ) {
+    throw new Error(`${envName} must be a Firebase Realtime Database origin.`);
   }
-  return new URL(path, url);
+  return url;
+}
+
+export function configuredFirebase(): URL | null {
+  const origin = parseFirebaseOrigin("FIREBASE_DATABASE_URL");
+  return origin ? new URL(path, origin) : null;
 }
 
 export function configuredHistoryFirebase(): URL | null {
-  const value = process.env.HISTORY_FIREBASE_URL?.trim();
-  if (!value) return null;
-
-  const url = new URL(value);
-  if (url.protocol !== "https:" ||
-      !/^([a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)$/.test(url.hostname) ||
-      url.port || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-    throw new Error("HISTORY_FIREBASE_URL must be a Firebase Realtime Database origin.");
-  }
-  return url;
+  return parseFirebaseOrigin("HISTORY_FIREBASE_URL");
 }
 
 export function historyAuth(): string | null {

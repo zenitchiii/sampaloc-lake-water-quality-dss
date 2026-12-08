@@ -64,7 +64,7 @@ The app has a public landing page and five read-only dashboard views. Sensor ing
 | Charts, maps & 3D | Custom SVG/canvas charts, MapLibre GL JS + OpenFreeMap, Three.js (WebGL) |
 | Storage | Turso cloud SQLite (`@libsql/client`, recommended for long-term LGU storage) or Firebase Realtime Database fallback |
 | Export | `exceljs` |
-| ML training | Python (`ml/`) → versioned JSON artifacts (`lib/models/`) |
+| ML training | TypeScript (`scripts/train-do-models.ts`) → versioned JSON artifacts (`lib/models/`) |
 | Tests | `node:test` with TypeScript stripping |
 
 ## Getting started
@@ -151,7 +151,6 @@ components/            Dashboard views, 3D prototype viewer, charts, map, rails,
   landing/             Landing-page sections
 lib/                   Firebase adapters, Turso/Firebase history store, forecasting, prototype specs, units
   models/              Versioned DO forecast model artifacts (JSON)
-ml/                    Offline Python training scripts for the DO forecast model
 scripts/               History maintenance, Turso migration, model training, and scoring scripts
 workers/               Cloudflare Cron Worker (`collector-cron.js`) for 15-second Vercel polling
 firmware/              Arduino Nano and ESP32 sketches

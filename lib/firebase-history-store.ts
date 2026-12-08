@@ -1,24 +1,23 @@
 import { firebaseRequest } from "./firebase-source.ts";
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
-import { summarizeEntries, type ForecastLogEntry, type HistoryStore, type PeriodSummary } from "./history-store.ts";
 import {
-  COLLECTION_INTERVAL_MS, GPS_UNCHANGED_MS, STATION_DWELL_MS, STATION_RADIUS_METERS,
-  collectionGapMs, distanceMeters, type GpsStatus, type HistoryEntry, type HistoryPage, type HistoryRange, type Station, type StationFilter, type StationOverview,
-} from "./station-history.ts";
+  advanceCollectorState,
+  buildStationOverview,
+  createInitialCollectorState,
+  forecastBucketKey,
+  historyNamespace,
+  maskHistoryEntry,
+  summarizeEntries,
+  type CollectorState,
+  type ForecastLogEntry,
+  type HistoryStore,
+  type PeriodSummary,
+} from "./history-store.ts";
+import type { GpsStatus, HistoryEntry, HistoryPage, HistoryRange, StationFilter, StationOverview } from "./station-history.ts";
 
+export { historyNamespace };
 export type { ForecastLogEntry };
 
-type ObservedPosition = { coordinates: Coordinates; firstSeenAt: number; hasChanged: boolean };
-type Candidate = { center: Coordinates; since: number; stationId: number | null };
-type CollectorState = {
-  lastPollAt: number | null;
-  lastRecord: string | null;
-  position: ObservedPosition | null;
-  candidate: Candidate | null;
-  gpsStatus: GpsStatus | null;
-  lastReadingId?: number;
-  stations: Record<string, Station>;
-};
 type Snapshot = {
   capturedAt: number;
   gpsObservedAt: number | null;
@@ -29,29 +28,12 @@ type Snapshot = {
   reading: FirebaseReading;
 };
 
-const initialState: CollectorState = {
-  lastPollAt: null, lastRecord: null, position: null, candidate: null, gpsStatus: null, stations: {},
-};
 const PAGE_SIZE = 10;
 const RECENT_LIMIT = 160; // 35 min at the 15 s collector cadence, plus headroom
 const key = (id: number) => String(id).padStart(19, "0");
-const forecastKey = (createdAt: number, horizonMinutes?: number) => {
-  const base = String(Math.floor(createdAt / 300_000)).padStart(12, "0");
-  return horizonMinutes && horizonMinutes !== 120 ? `${base}-h${horizonMinutes}` : base;
-};
-export const historyNamespace = (hostname: string) => hostname.replace(/[^a-zA-Z0-9-]/g, "-");
 
 function toEntry(id: number, snapshot: Snapshot, includeLocations: boolean): HistoryEntry {
-  const { latitude, longitude, reading, ...rest } = snapshot;
-  return {
-    ...rest,
-    id,
-    stationId: includeLocations ? rest.stationId : null,
-    gpsObservedAt: includeLocations ? rest.gpsObservedAt : null,
-    gpsStatus: includeLocations ? rest.gpsStatus : "missing",
-    coordinates: includeLocations && latitude !== null && longitude !== null ? { latitude, longitude } : null,
-    reading,
-  };
+  return maskHistoryEntry({ id, ...snapshot }, includeLocations);
 }
 
 export class FirebaseHistoryStore implements HistoryStore {
@@ -79,14 +61,10 @@ export class FirebaseHistoryStore implements HistoryStore {
 
   private async state(): Promise<CollectorState> {
     const value = await this.request("meta");
-    const base: CollectorState = { ...initialState, stations: {} };
+    const base = createInitialCollectorState();
     if (!value || typeof value !== "object") return base;
     const partial = value as Partial<CollectorState>;
     return { ...base, ...partial, stations: { ...(partial.stations ?? {}) } };
-  }
-
-  private stations(state: CollectorState): Station[] {
-    return Object.values(state.stations).sort((a, b) => a.id - b.id);
   }
 
   private inRange(snapshot: Snapshot, range?: HistoryRange) {
@@ -115,11 +93,11 @@ export class FirebaseHistoryStore implements HistoryStore {
   }
 
   async logForecast(entry: ForecastLogEntry): Promise<void> {
-    await this.request(`forecast_log/${forecastKey(entry.createdAt, entry.horizonMinutes)}`, "PUT", entry);
+    await this.request(`forecast_log/${forecastBucketKey(entry.createdAt, entry.horizonMinutes)}`, "PUT", entry);
   }
 
   async logForecastIfAbsent(entry: ForecastLogEntry): Promise<boolean> {
-    const path = `forecast_log/${forecastKey(entry.createdAt, entry.horizonMinutes)}`;
+    const path = `forecast_log/${forecastBucketKey(entry.createdAt, entry.horizonMinutes)}`;
     const existing = await this.request(path);
     if (existing && typeof existing === "object") return false;
     await this.request(path, "PUT", entry);
@@ -140,54 +118,24 @@ export class FirebaseHistoryStore implements HistoryStore {
 
   async capture(reading: FirebaseReading, coordinates: Coordinates | null, now: number) {
     const state = await this.state();
-    if (state.lastPollAt !== null && now - state.lastPollAt < COLLECTION_INTERVAL_MS / 2) return;
+    const transition = advanceCollectorState(state, reading, coordinates, now);
+    if (transition.skipped) return;
 
-    let position = state.position;
-    let candidate: Candidate | null = null;
-    let gpsStatus: GpsStatus = "missing";
-    if (coordinates) {
-      if (!position || position.coordinates.latitude !== coordinates.latitude ||
-          position.coordinates.longitude !== coordinates.longitude) {
-        position = { coordinates, firstSeenAt: now, hasChanged: position !== null };
-      }
-      if (!position.hasChanged || now - position.firstSeenAt >= GPS_UNCHANGED_MS) {
-        gpsStatus = "unverified";
-      } else {
-        const gap = state.lastPollAt !== null && now - state.lastPollAt > collectionGapMs();
-        candidate = state.candidate;
-        if (!candidate || gap || distanceMeters(candidate.center, coordinates) > STATION_RADIUS_METERS) {
-          let nearest: Station | null = null;
-          let best = STATION_RADIUS_METERS;
-          for (const station of this.stations(state)) {
-            const distance = distanceMeters(station, coordinates);
-            if (distance <= STATION_RADIUS_METERS && (nearest === null || distance < best)) {
-              nearest = station;
-              best = distance;
-            }
-          }
-          candidate = { center: nearest ?? coordinates, since: now, stationId: nearest?.id ?? null };
-        }
-        gpsStatus = "settling";
-        if (now - candidate.since >= STATION_DWELL_MS) {
-          gpsStatus = "assigned";
-          if (candidate.stationId === null) {
-            const id = Math.max(0, ...this.stations(state).map((station) => station.id)) + 1;
-            candidate.stationId = id;
-            state.stations[String(id)] = { id, ...candidate.center };
-            await this.request(`stations/${id}`, "PUT", candidate.center);
-          }
-        }
-      }
+    const { nextState, changed, newStation, assignedStationId, gpsStatus, gpsObservedAt } = transition;
+    if (newStation) {
+      await this.request(`stations/${newStation.id}`, "PUT", {
+        latitude: newStation.latitude,
+        longitude: newStation.longitude,
+      });
     }
 
-    const record = JSON.stringify([coordinates, reading]);
     let lastReadingId = state.lastReadingId ?? Math.max(0, ...(await this.load(null, 1)).map(({ id }) => id));
-    if (record !== state.lastRecord) {
+    if (changed) {
       lastReadingId += 1;
       await this.request(`snapshots/${key(lastReadingId)}`, "PUT", {
         capturedAt: now,
-        gpsObservedAt: coordinates ? position?.firstSeenAt ?? null : null,
-        stationId: gpsStatus === "assigned" ? candidate?.stationId ?? null : null,
+        gpsObservedAt,
+        stationId: assignedStationId,
         latitude: coordinates?.latitude ?? null,
         longitude: coordinates?.longitude ?? null,
         gpsStatus,
@@ -195,31 +143,18 @@ export class FirebaseHistoryStore implements HistoryStore {
       } satisfies Snapshot);
     }
     await this.request("meta", "PATCH", {
-      lastPollAt: now,
-      lastRecord: record,
-      position,
-      candidate,
-      gpsStatus,
+      lastPollAt: nextState.lastPollAt,
+      lastRecord: nextState.lastRecord,
+      position: nextState.position,
+      candidate: nextState.candidate,
+      gpsStatus: nextState.gpsStatus,
       lastReadingId,
-      stations: state.stations,
+      stations: nextState.stations,
     } satisfies Partial<CollectorState>);
   }
 
   async overview(now: number, includeLocations = true): Promise<StationOverview> {
-    const state = await this.state();
-    const status = state.lastPollAt === null ? "waiting"
-      : now - state.lastPollAt > collectionGapMs() ? "interrupted" : "collecting";
-    return {
-      stations: includeLocations ? this.stations(state) : [],
-      collection: {
-        status,
-        lastPollAt: state.lastPollAt,
-        gpsStatus: includeLocations && status === "collecting" ? state.gpsStatus : null,
-        stationId: includeLocations && status === "collecting" && state.gpsStatus === "assigned" ? state.candidate?.stationId ?? null : null,
-        coordinates: includeLocations ? state.position?.coordinates ?? null : null,
-        gpsObservedAt: includeLocations ? state.position?.firstSeenAt ?? null : null,
-      },
-    };
+    return buildStationOverview(await this.state(), now, includeLocations);
   }
 
   async history(filter: StationFilter, before: number | null, now: number, includeLocations = true, range?: HistoryRange): Promise<HistoryPage> {

@@ -1,9 +1,15 @@
 import { createClient, type Client, type InValue } from "@libsql/client";
 import type { Coordinates, FirebaseReading } from "./firebase-reading.ts";
-import { historyNamespace } from "./firebase-history-store.ts";
 import {
+  advanceCollectorState,
+  buildStationOverview,
+  createInitialCollectorState,
+  forecastBucketKey,
+  historyNamespace,
+  maskHistoryEntry,
   phtDayString,
   summarizeEntries,
+  type CollectorState,
   type DailySummaryRow,
   type ForecastLogEntry,
   type HistoryStore,
@@ -11,51 +17,19 @@ import {
   type PeriodSummary,
 } from "./history-store.ts";
 import { PARAMETER_KEYS, type Parameter } from "./mock-data.ts";
-import {
-  COLLECTION_INTERVAL_MS,
-  GPS_UNCHANGED_MS,
-  STATION_DWELL_MS,
-  STATION_RADIUS_METERS,
-  collectionGapMs,
-  distanceMeters,
-  type GpsStatus,
-  type HistoryEntry,
-  type HistoryPage,
-  type HistoryRange,
-  type Station,
-  type StationFilter,
-  type StationOverview,
+import { PHT_OFFSET_MS } from "./pht-time.ts";
+import type {
+  GpsStatus,
+  HistoryEntry,
+  HistoryPage,
+  HistoryRange,
+  StationFilter,
+  StationOverview,
 } from "./station-history.ts";
-
-type ObservedPosition = { coordinates: Coordinates; firstSeenAt: number; hasChanged: boolean };
-type Candidate = { center: Coordinates; since: number; stationId: number | null };
-type CollectorState = {
-  lastPollAt: number | null;
-  lastRecord: string | null;
-  position: ObservedPosition | null;
-  candidate: Candidate | null;
-  gpsStatus: GpsStatus | null;
-  stations: Record<string, Station>;
-};
-
-const initialState: CollectorState = {
-  lastPollAt: null,
-  lastRecord: null,
-  position: null,
-  candidate: null,
-  gpsStatus: null,
-  stations: {},
-};
 
 const PAGE_SIZE = 10;
 const EXPORT_BATCH = 500;
 const DAY_MS = 86_400_000;
-const PHT_OFFSET_MS = 8 * 3600_000;
-
-function forecastBucketKey(createdAt: number, horizonMinutes?: number): string {
-  const base = String(Math.floor(createdAt / 300_000)).padStart(12, "0");
-  return horizonMinutes && horizonMinutes !== 120 ? `${base}-h${horizonMinutes}` : base;
-}
 
 function isFullPhtDayAligned(range?: HistoryRange): { fromDay: string; toDay: string } | null {
   if (!range) return null;
@@ -77,26 +51,25 @@ function toNum(value: unknown): number | null {
 }
 
 function rowToEntry(row: Record<string, unknown>, includeLocations: boolean): HistoryEntry {
-  const lat = toNum(row.latitude);
-  const lon = toNum(row.longitude);
-  const stationId = toNum(row.station_id);
-  const gpsObservedAt = toNum(row.gps_observed_at);
-  const gpsStatus = (typeof row.gps_status === "string" ? row.gps_status : "missing") as GpsStatus;
-  return {
-    id: Number(row.id),
-    capturedAt: Number(row.captured_at),
-    stationId: includeLocations ? stationId : null,
-    gpsObservedAt: includeLocations ? gpsObservedAt : null,
-    gpsStatus: includeLocations ? gpsStatus : "missing",
-    coordinates: includeLocations && lat !== null && lon !== null ? { latitude: lat, longitude: lon } : null,
-    reading: {
-      do: toNum(row.do_val),
-      temp: toNum(row.temp_val),
-      ph: toNum(row.ph_val),
-      tur: toNum(row.tur_val),
-      tds: toNum(row.tds_val),
+  return maskHistoryEntry(
+    {
+      id: Number(row.id),
+      capturedAt: Number(row.captured_at),
+      stationId: toNum(row.station_id),
+      gpsObservedAt: toNum(row.gps_observed_at),
+      gpsStatus: (typeof row.gps_status === "string" ? row.gps_status : "missing") as GpsStatus,
+      latitude: toNum(row.latitude),
+      longitude: toNum(row.longitude),
+      reading: {
+        do: toNum(row.do_val),
+        temp: toNum(row.temp_val),
+        ph: toNum(row.ph_val),
+        tur: toNum(row.tur_val),
+        tds: toNum(row.tds_val),
+      },
     },
-  };
+    includeLocations,
+  );
 }
 
 function stationWhere(filter: StationFilter): { sql: string; args: InValue[] } {
@@ -196,7 +169,7 @@ export class TursoHistoryStore implements HistoryStore {
       sql: "SELECT state_json FROM collector_meta WHERE device_ns = ?",
       args: [this.ns],
     });
-    const base: CollectorState = { ...initialState, stations: {} };
+    const base = createInitialCollectorState();
     if (!res.rows.length) return base;
     try {
       const parsed = JSON.parse(String(res.rows[0].state_json)) as Partial<CollectorState>;
@@ -204,18 +177,6 @@ export class TursoHistoryStore implements HistoryStore {
     } catch {
       return base;
     }
-  }
-
-  private async saveState(state: CollectorState): Promise<void> {
-    await this.client.execute({
-      sql: `INSERT INTO collector_meta (device_ns, state_json) VALUES (?, ?)
-            ON CONFLICT(device_ns) DO UPDATE SET state_json = excluded.state_json`,
-      args: [this.ns, JSON.stringify(state)],
-    });
-  }
-
-  private sortedStations(state: CollectorState): Station[] {
-    return Object.values(state.stations).sort((a, b) => a.id - b.id);
   }
 
   private rollupStatement(dayPht: string, stationKey: string, reading: FirebaseReading) {
@@ -274,52 +235,10 @@ export class TursoHistoryStore implements HistoryStore {
 
   async capture(reading: FirebaseReading, coordinates: Coordinates | null, now: number): Promise<void> {
     const state = await this.loadState();
-    if (state.lastPollAt !== null && now - state.lastPollAt < COLLECTION_INTERVAL_MS / 2) return;
+    const transition = advanceCollectorState(state, reading, coordinates, now);
+    if (transition.skipped) return;
 
-    let position = state.position;
-    let candidate: Candidate | null = null;
-    let gpsStatus: GpsStatus = "missing";
-    let newStation: Station | null = null;
-
-    if (coordinates) {
-      if (
-        !position ||
-        position.coordinates.latitude !== coordinates.latitude ||
-        position.coordinates.longitude !== coordinates.longitude
-      ) {
-        position = { coordinates, firstSeenAt: now, hasChanged: position !== null };
-      }
-      if (!position.hasChanged || now - position.firstSeenAt >= GPS_UNCHANGED_MS) {
-        gpsStatus = "unverified";
-      } else {
-        const gap = state.lastPollAt !== null && now - state.lastPollAt > collectionGapMs();
-        candidate = state.candidate;
-        if (!candidate || gap || distanceMeters(candidate.center, coordinates) > STATION_RADIUS_METERS) {
-          let nearest: Station | null = null;
-          let best = STATION_RADIUS_METERS;
-          for (const station of this.sortedStations(state)) {
-            const distance = distanceMeters(station, coordinates);
-            if (distance <= STATION_RADIUS_METERS && (nearest === null || distance < best)) {
-              nearest = station;
-              best = distance;
-            }
-          }
-          candidate = { center: nearest ?? coordinates, since: now, stationId: nearest?.id ?? null };
-        }
-        gpsStatus = "settling";
-        if (now - candidate.since >= STATION_DWELL_MS) {
-          gpsStatus = "assigned";
-          if (candidate.stationId === null) {
-            const id = Math.max(0, ...this.sortedStations(state).map((s) => s.id)) + 1;
-            candidate.stationId = id;
-            newStation = { id, ...candidate.center };
-            state.stations[String(id)] = newStation;
-          }
-        }
-      }
-    }
-
-    const record = JSON.stringify([coordinates, reading]);
+    const { nextState, changed, newStation, assignedStationId, gpsStatus, gpsObservedAt } = transition;
     const stmts: { sql: string; args: InValue[] }[] = [];
 
     if (newStation) {
@@ -330,9 +249,8 @@ export class TursoHistoryStore implements HistoryStore {
       });
     }
 
-    if (record !== state.lastRecord) {
+    if (changed) {
       const dayPht = phtDayString(now);
-      const assignedStationId = gpsStatus === "assigned" ? candidate?.stationId ?? null : null;
       stmts.push({
         sql: `INSERT INTO snapshots (
                 device_ns, captured_at, day_pht, gps_observed_at, station_id,
@@ -343,7 +261,7 @@ export class TursoHistoryStore implements HistoryStore {
           this.ns,
           now,
           dayPht,
-          coordinates ? position?.firstSeenAt ?? null : null,
+          gpsObservedAt,
           assignedStationId,
           coordinates?.latitude ?? null,
           coordinates?.longitude ?? null,
@@ -359,14 +277,6 @@ export class TursoHistoryStore implements HistoryStore {
       stmts.push(this.rollupStatement(dayPht, assignedStationId === null ? "unassigned" : String(assignedStationId), reading));
     }
 
-    const nextState: CollectorState = {
-      lastPollAt: now,
-      lastRecord: record,
-      position,
-      candidate,
-      gpsStatus,
-      stations: state.stations,
-    };
     stmts.push({
       sql: `INSERT INTO collector_meta (device_ns, state_json) VALUES (?, ?)
             ON CONFLICT(device_ns) DO UPDATE SET state_json = excluded.state_json`,
@@ -377,27 +287,7 @@ export class TursoHistoryStore implements HistoryStore {
   }
 
   async overview(now: number, includeLocations = true): Promise<StationOverview> {
-    const state = await this.loadState();
-    const status =
-      state.lastPollAt === null
-        ? "waiting"
-        : now - state.lastPollAt > collectionGapMs()
-          ? "interrupted"
-          : "collecting";
-    return {
-      stations: includeLocations ? this.sortedStations(state) : [],
-      collection: {
-        status,
-        lastPollAt: state.lastPollAt,
-        gpsStatus: includeLocations && status === "collecting" ? state.gpsStatus : null,
-        stationId:
-          includeLocations && status === "collecting" && state.gpsStatus === "assigned"
-            ? state.candidate?.stationId ?? null
-            : null,
-        coordinates: includeLocations ? state.position?.coordinates ?? null : null,
-        gpsObservedAt: includeLocations ? state.position?.firstSeenAt ?? null : null,
-      },
-    };
+    return buildStationOverview(await this.loadState(), now, includeLocations);
   }
 
   async history(

@@ -4,7 +4,7 @@ import { useState } from "react";
 import InteractiveChart from "./interactive-chart";
 import ReadingStatus from "./reading-status";
 import { useStationHistory } from "./use-station-history";
-import { PARAMETERS, PARAMETER_KEYS, dateBounds, dateInput, formatMonthLabel, monthBounds, monthInput, type Parameter } from "../lib/mock-data";
+import { PARAMETERS, PARAMETER_KEYS, dateBounds, dateInput, formatMonthLabel, monthBounds, monthInput, parameterLabel, type Parameter } from "../lib/mock-data";
 import { formatCoordinates, mapPointLink } from "../lib/map-locations";
 import { CAPTURE_UNITS, stationLabel, type GpsStatus, type StationFilter } from "../lib/station-history";
 import { formatCaptureTime } from "../lib/pht-time";
@@ -20,7 +20,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
   const [station, setStation] = useState<StationFilter>("all");
   const [cursors, setCursors] = useState<number[]>([]);
   const [parameter, setParameter] = useState<Parameter>("do");
-  const parameterName = parameter === "tds" ? "TDS (EC)" : PARAMETERS[parameter].n;
+  const parameterName = parameterLabel(parameter);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
   const [dateFilter, setDateFilter] = useState<"all" | "today" | "pick" | "month">("today");
@@ -115,7 +115,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
           <div>
             <label htmlFor="history-parameter">Graph parameter</label>
             <select id="history-parameter" value={parameter} onChange={(event) => setParameter(event.target.value as Parameter)}>
-              {PARAMETER_KEYS.map((key) => <option key={key} value={key}>{key === "tds" ? "TDS (EC)" : PARAMETERS[key].n}</option>)}
+              {PARAMETER_KEYS.map((key) => <option key={key} value={key}>{parameterLabel(key)}</option>)}
             </select>
           </div>
           <div>
@@ -156,7 +156,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
               const unitText = CAPTURE_UNITS[param];
               return (
                 <div className="history-summary-card" key={param}>
-                  <span className="lbl">{param === "tds" ? "TDS (EC)" : PARAMETERS[param].n}</span>
+                  <span className="lbl">{parameterLabel(param)}</span>
                   <div className="history-summary-val">
                     <strong>{stat.avg !== null ? `${stat.avg.toFixed(digits)}${unitText}` : "Unavailable"}</strong>
                     <ReadingStatus parameter={param} value={stat.avg} />

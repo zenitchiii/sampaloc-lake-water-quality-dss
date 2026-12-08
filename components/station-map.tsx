@@ -3,7 +3,7 @@
 import { useState } from "react";
 import OpenFreeMap from "./openfree-map";
 import { formatCoordinates, LAKE_TEST_LOCATION, type MapPreview } from "../lib/map-locations";
-import { formatTime } from "../lib/mock-data";
+import { formatShortTime as formatTime } from "../lib/pht-time";
 import { stationLabel, type StationOverview } from "../lib/station-history";
 
 export default function StationMap({ gpsTracking, preview, overview, failed }: {
