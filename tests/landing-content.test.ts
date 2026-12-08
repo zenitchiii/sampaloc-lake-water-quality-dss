@@ -7,7 +7,7 @@ test("hero uses the full thesis title with the highlighted clause", () => {
   assert.equal(hero.highlight, "Dissolved Oxygen via Regression");
   assert.ok(hero.before.endsWith("Modeling of"));
   assert.ok(hero.after.startsWith("for Decision Support System"));
-  assert.equal(hero.subtext, "A station-based monitoring website and a regression model for dissolved oxygen, built to support the San Pablo City LGU.");
+  assert.equal(hero.subtext, "A moving prototype monitoring website and a regression model for dissolved oxygen, built to support the San Pablo City LGU.");
 });
 
 test("photo keeps the required CC attribution", () => {

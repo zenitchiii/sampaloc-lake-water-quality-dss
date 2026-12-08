@@ -6,7 +6,7 @@
 
 **Development of an IoT-based Water Quality Monitoring System Using Multivariate Predictive Modeling of Dissolved Oxygen via Regression for Decision Support System of Sampaloc Lake**
 
-A public landing page and read-only dashboard for a BS Computer Engineering student research project at LSPU Santa Cruz. It pairs a solar-powered IoT buoy on Sampaloc Lake with a station-based monitoring website, an experimental 2-hour dissolved oxygen regression forecast, and an interactive 3D prototype viewer.
+A public landing page and read-only dashboard for a BS Computer Engineering student research project at LSPU Santa Cruz. It pairs a solar-powered IoT buoy on Sampaloc Lake with a moving prototype monitoring website, an experimental 2-hour dissolved oxygen regression forecast, and an interactive 3D prototype viewer.
 
 [Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Configuration](#configuration) · [Data](#data) · [Firmware](#firmware) · [Team](#team)
 

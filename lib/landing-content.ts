@@ -16,7 +16,7 @@ export const hero = {
   before: "Development of an IoT-based Water Quality Monitoring System Using Multivariate Predictive Modeling of",
   highlight: "Dissolved Oxygen via Regression",
   after: "for Decision Support System of Sampaloc Lake",
-  subtext: "A station-based monitoring website and a regression model for dissolved oxygen, built to support the San Pablo City LGU.",
+  subtext: "A moving prototype monitoring website and a regression model for dissolved oxygen, built to support the San Pablo City LGU.",
 };
 
 export const facts = [
@@ -50,7 +50,7 @@ export const background = [
 ];
 
 export const objectives = [
-  { title: "Build", text: "A station-based monitoring website for the lake." },
+  { title: "Build", text: "A moving prototype monitoring website for the lake." },
   { title: "Test", text: "The sensor readings and saved station visits." },
   { title: "Model", text: "Two-hour dissolved oxygen forecasts using Ridge multiple linear regression." },
   { title: "Evaluate", text: "The model against held-back observations." },
