@@ -50,20 +50,20 @@ export const background = [
 ];
 
 export const objectives = [
-  { title: "Build", text: "A moving prototype monitoring website for the lake." },
-  { title: "Test", text: "The sensor readings and saved station visits." },
-  { title: "Model", text: "Two-hour dissolved oxygen forecasts using Ridge multiple linear regression." },
-  { title: "Evaluate", text: "The model against held-back observations." },
+  { title: "Build", text: "A floating IoT monitoring website with a 3D prototype viewer for Sampaloc Lake." },
+  { title: "Archive", text: "Continuous 15-second readings in Turso cloud SQLite with monthly Excel reports." },
+  { title: "Model", text: "Multi-horizon (30 min–3 hr) dissolved oxygen forecasts using Ridge multiple linear regression." },
+  { title: "Verify", text: "Compare predicted DO against recorded actuals and a persistence baseline every day." },
 ];
 
 export const method = {
   flow: [
-    { title: "Sensors", text: "Five water-quality probes at the station." },
-    { title: "Wi-Fi / Firebase", text: "Readings are sent to Firebase for storage." },
-    { title: "Dashboard", text: "Saved readings and station history are shown here." },
-    { title: "DO forecast", text: "A Ridge regression model predicts DO two hours ahead." },
+    { title: "Sensors", text: "Five water-quality probes on the solar-powered buoy." },
+    { title: "Firebase & Turso", text: "Live readings upload to Firebase and archive every 15s into Turso." },
+    { title: "Dashboard", text: "Near-real-time status, monthly history, 2-sheet Excel export, and 3D buoy." },
+    { title: "DO forecast", text: "Ridge regression forecasts DO 30 min to 3 hr ahead with live verification." },
   ],
-  regression: "Leave-one-day-out testing compares Ridge regression against a persistence baseline using RMSE, MAE, and R-squared.",
+  regression: "Leave-one-day-out testing and live daily verification compare Ridge regression against a persistence baseline using RMSE, MAE, and R-squared.",
   validation: "Sensor accuracy was validated against certified CHEMPRO laboratory analysis in the predecessor prototype study.",
 };
 
@@ -87,19 +87,19 @@ export const team = {
 export const faqs = [
   {
     question: "What does the dashboard show?",
-    answer: "It shows the latest readings from five water-quality sensors (DO, temperature, pH, turbidity, and TDS/EC), a 3D map of Sampaloc Lake, timestamped sensor history with charts, an experimental 2-hour DO forecast, and the regression model details.",
+    answer: "It shows the latest readings from five water-quality sensors (DO, temperature, pH, turbidity, and TDS/EC), a 3D map of Sampaloc Lake, timestamped history with monthly summaries, multi-horizon (30 min–3 hr) DO forecasts with live Predicted vs. Actual verification, regression model details, and an interactive 3D prototype viewer.",
   },
   {
     question: "Are the readings live?",
-    answer: "Near-real time. The floating buoy cycles through its probes and uploads to Firebase, and our server polls for changed readings every 15 seconds. The dashboard shows the collector status and capture time in Philippine Time (PHT).",
+    answer: "Near-real time. The floating buoy cycles through its probes and uploads to Firebase, and our collector polls for changed readings every 15 seconds into Turso cloud SQLite. The dashboard shows the collector status and capture time in Philippine Time (PHT).",
   },
   {
     question: "What does \"predicted DO\" mean?",
-    answer: "It is an experimental 2-hour-ahead dissolved oxygen forecast from a Ridge multiple linear regression model using recent DO, pH, temperature, turbidity, TDS/EC, time of day, and 15-minute trends (valid for 9:00 AM–2:00 PM PHT inputs). It is shown beside a persistence baseline and is not a direct sensor reading.",
+    answer: "It is an experimental multi-horizon (30 min, 1 hr, 2 hr, and 3 hr) dissolved oxygen forecast from a Ridge multiple linear regression model using recent DO, pH, temperature, turbidity, TDS/EC, time of day, and 15-minute trends during daytime PHT hours. It is shown beside a persistence baseline and live Predicted vs. Actual verification.",
   },
   {
     question: "Can I download the data?",
-    answer: "Yes. Open the History page, filter by date (Today, Pick a date, or All) or station, and click Download Excel to export every matching snapshot with PHT timestamps and measurement units.",
+    answer: "Yes. Open the History page, filter by Today, Month, or All dates, and click Download Excel to export a 2-sheet workbook (Summary + Sensor snapshots) with PHT timestamps and measurement units.",
   },
   {
     question: "Is this an official monitoring service?",
@@ -115,7 +115,7 @@ export const contact = {
   facebook: "Jomari Silvestre",
 };
 
-export const footer = "LSPU Santa Cruz · Student research · Supplementary information only.";
+export const footer = "© 2026 Sampaloc Lake Water Quality Monitoring · LSPU Santa Cruz BS CpE student research · Supplementary information only.";
 
 export const headings = {
   background: "One lake. Five parameters. A clearer view.",

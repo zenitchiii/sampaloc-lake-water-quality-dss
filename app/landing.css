@@ -108,20 +108,11 @@
 .landing-page .method-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 @media (max-width:740px){.landing-page .method-notes{grid-template-columns:minmax(0,1fr)}}
 
-/* Professional institutional footer */
-.landing-page footer.site-footer{margin-top:clamp(28px,4vw,44px);padding:clamp(24px,3vw,36px) 0 12px;border-top:1px solid #ecdfd5;text-align:left;color:var(--mu);font-size:14px}
-.landing-page .footer-grid{display:grid;grid-template-columns:minmax(0,1.8fr) repeat(2,minmax(130px,.7fr));gap:clamp(20px,3vw,40px);align-items:start}
-.landing-page .footer-brand .logo{color:var(--tx);font-size:15px}
-.landing-page .footer-brand p{margin:12px 0 10px;max-width:440px;line-height:1.55;font-size:14px;color:var(--mu)}
-.landing-page .footer-meta{display:inline-block;font-size:12px;color:#5f5b57;background:var(--in);border-radius:999px;padding:5px 12px}
-.landing-page .footer-col h3{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx)}
-.landing-page .footer-col ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.landing-page .footer-col a{text-decoration:none;color:var(--mu);font-size:14px;transition:color .15s ease}
-.landing-page .footer-col a:hover{color:var(--or)}
-.landing-page .footer-bottom{margin-top:clamp(20px,3vw,30px);padding-top:16px;border-top:1px solid #ecdfd5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:#6e6964}
+/* Compact institutional footer */
+.landing-page footer.site-footer{margin-top:clamp(24px,3.5vw,40px);padding:18px 0 8px;border-top:1px solid #ecdfd5;text-align:left;color:var(--mu);font-size:13px}
+.landing-page .footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:#6e6964}
 .landing-page .footer-top{text-decoration:none;color:var(--tx);font-weight:500;padding:5px 12px;border-radius:999px;background:var(--in);transition:background .15s ease,color .15s ease}
 .landing-page .footer-top:hover{background:var(--ort);color:#8a3d00}
-@media (max-width:740px){.landing-page .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.landing-page .footer-brand{grid-column:1 / -1}}
 
 /* Smooth native FAQ open/close & subtle scroll reveal */
 .landing-page details.q{interpolate-size:allow-keywords}
