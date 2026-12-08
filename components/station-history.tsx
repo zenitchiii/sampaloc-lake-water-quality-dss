@@ -185,6 +185,7 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
               </p>
               <InteractiveChart pointsOnly={!useDaily && mixedStations} parameter={parameter} values={chartValues}
                 timestamps={chartTimestamps}
+                maxGapMs={useDaily ? 36 * 3600_000 : undefined}
                 revealKey={`${key}:${parameter}:${useDaily ? "daily" : "page"}`} label={`${parameterName} over time`} />
             </section>
           );
