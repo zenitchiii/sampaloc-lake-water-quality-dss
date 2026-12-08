@@ -1,7 +1,9 @@
+import { FORECAST_HORIZONS, forecastDO, type Sample } from "./do-forecast.ts";
 import { parseFirebaseCoordinates, parseFirebaseReading } from "./firebase-reading.ts";
 import { configuredFirebase, configuredHistoryFirebase, fetchDeviceData, gpsTrackingEnabled, historyAuth } from "./firebase-source.ts";
 import { FirebaseHistoryStore } from "./firebase-history-store.ts";
 import type { HistoryStore } from "./history-store.ts";
+import { PHT_OFFSET_MS } from "./pht-time.ts";
 import { TursoHistoryStore } from "./turso-history-store.ts";
 import { COLLECTION_INTERVAL_MS } from "./station-history.ts";
 
@@ -41,6 +43,37 @@ export type CollectResult =
   | { ok: true; status: "captured" | "not-ready"; readingStatus: string; capturedAt: number }
   | { ok: false; reason: string };
 
+const FORECAST_WINDOW_MS = 35 * 60_000;
+
+async function logScheduledForecasts(store: HistoryStore, now: number): Promise<void> {
+  const pht = new Date(now + PHT_OFFSET_MS);
+  const hour = pht.getUTCHours() + pht.getUTCMinutes() / 60;
+  if (hour < 9 || hour > 15.5) return;
+
+  const rows = await store.recentReadings(now - FORECAST_WINDOW_MS, now);
+  const samples: Sample[] = [];
+  for (const { t, reading } of rows) {
+    const { ph, do: oxygen, tds, tur, temp } = reading;
+    if (ph === null || oxygen === null || tds === null || tur === null || temp === null) continue;
+    samples.push({ t, pH: ph, DO: oxygen, TDS: tds, NTU: tur, Temp: temp });
+  }
+  if (!samples.length) return;
+
+  for (const horizon of FORECAST_HORIZONS) {
+    if (horizon === 120 && pht.getUTCHours() * 60 + pht.getUTCMinutes() >= 13 * 60 + 55) continue;
+    const result = forecastDO(samples, now, { lastPollAt: now, horizon });
+    if (!result.ok) continue;
+    await store.logForecastIfAbsent({
+      createdAt: now,
+      targetTime: result.targetTime,
+      forecast: result.forecast,
+      persistence: result.persistence,
+      modelVersion: result.version,
+      horizonMinutes: result.horizonMinutes,
+    });
+  }
+}
+
 export async function collectOnce(now = Date.now()): Promise<CollectResult> {
   const endpoint = configuredFirebase();
   if (!endpoint) return { ok: false, reason: "FIREBASE_DATABASE_URL is not configured." };
@@ -52,6 +85,7 @@ export async function collectOnce(now = Date.now()): Promise<CollectResult> {
   if (sample.status === "ready") {
     const coordinates = gpsTrackingEnabled() ? parseFirebaseCoordinates(data) : null;
     await store.capture(sample.reading, coordinates, now);
+    try { await logScheduledForecasts(store, now); } catch { /* forecast logging must not fail capture */ }
     return { ok: true, status: "captured", readingStatus: sample.status, capturedAt: now };
   }
   return { ok: true, status: "not-ready", readingStatus: sample.status, capturedAt: now };

@@ -167,15 +167,28 @@ export default function StationHistory({ gpsTracking }: { gpsTracking: boolean }
         </section>
       )}
       {entries.length > 0 ? <>
-        <section className="history-trend" aria-labelledby="history-trend">
-          <h2 id="history-trend">{parameterName} over time</h2>
-          <p className="muted-note">
-            Captures on this page · PHT{mixedStations && " · Select a station to see its readings as a line"}
-          </p>
-          <InteractiveChart pointsOnly={mixedStations} parameter={parameter} values={points.map((entry) => entry.reading[parameter])}
-            timestamps={points.map((entry) => entry.capturedAt)}
-            revealKey={`${key}:${parameter}`} label={`${parameterName} over time`} />
-        </section>
+        {(() => {
+          const useDaily = dateFilter === "month" && periodSummary && periodSummary.daily.length > 0;
+          const chartValues = useDaily
+            ? periodSummary.daily.map((d) => d.avg[parameter])
+            : points.map((entry) => entry.reading[parameter]);
+          const chartTimestamps = useDaily
+            ? periodSummary.daily.map((d) => Date.parse(`${d.day}T12:00:00+08:00`))
+            : points.map((entry) => entry.capturedAt);
+          return (
+            <section className="history-trend" aria-labelledby="history-trend">
+              <h2 id="history-trend">{parameterName} over time</h2>
+              <p className="muted-note">
+                {useDaily
+                  ? `Daily averages for ${periodTitle} · PHT`
+                  : <>Captures on this page · PHT{mixedStations && " · Select a station to see its readings as a line"}</>}
+              </p>
+              <InteractiveChart pointsOnly={!useDaily && mixedStations} parameter={parameter} values={chartValues}
+                timestamps={chartTimestamps}
+                revealKey={`${key}:${parameter}:${useDaily ? "daily" : "page"}`} label={`${parameterName} over time`} />
+            </section>
+          );
+        })()}
         <div className="history-table-wrap" tabIndex={0} role="region" aria-label="Scrollable readings table">
           <table className="history-table">
             <caption>Sensor snapshots · timestamps in PHT</caption>

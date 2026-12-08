@@ -219,8 +219,15 @@ export function HomeView({ preview }: { preview: MapPreview }) {
   const freshness = collectionStatus === "collecting" ? "Collector active" : collectionStatus === "interrupted" ? "Collector stale"
     : collectionStatus === "waiting" ? "Collector waiting" : "Checking collector";
   const lastPollAt = page?.collection.lastPollAt;
+  const lowDO = device.status === "ready" && device.reading.do !== null && device.reading.do < P.do.lo ? device.reading.do : null;
   return <>
     <div className="page-intro"><h1>Overview</h1></div>
+    {lowDO !== null && (
+      <div className="do-alert" role="alert">
+        <strong>Low dissolved oxygen advisory ({lowDO.toFixed(2)} mg/L)</strong>
+        <span>Below the {P.do.lo.toFixed(1)} mg/L provisional threshold — notify fish-cage operators and prepare aeration.</span>
+      </div>
+    )}
     <div className="g overview-grid">
       <Card>
         <span className="lbl">Latest stored readings</span>

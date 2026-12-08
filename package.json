@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "score": "node --experimental-strip-types scripts/score-forecast.ts",
-    "migrate:turso": "node --experimental-strip-types scripts/migrate-firebase-to-turso.ts",
     "clear:history": "node --env-file=.env.local scripts/clear-history.mjs",
     "train:models": "node --experimental-strip-types scripts/train-do-models.ts"
   },

@@ -172,8 +172,7 @@ Maintenance & ML scripts:
 ```powershell
 npm.cmd run score          # Score logged 2-hour DO forecasts against recorded actuals
 npm.cmd run train:models   # Retrain 30m/1h/2h/3h DO Ridge models into lib/models/do-models-v1.json
-npm.cmd run migrate:turso  # Migrate legacy Firebase #2 history into Turso cloud SQLite
-npm.cmd run clear:history  # Clear snapshots and daily rollups in Turso (or Firebase #2 fallback)
+npm.cmd run clear:history  # Clear snapshots, daily rollups, and forecast log in Turso (or Firebase #2 fallback)
 ```
 
 ## Team
