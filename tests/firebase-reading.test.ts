@@ -18,16 +18,16 @@ test("keeps zero readings and handles missing or invalid measurements independen
     SystemStatus: "2",
   }), {
     status: "ready",
-    reading: { ph: null, do: 0, tds: null, tur: null, temp: null },
+    reading: { ph: null, do: 0, tds: 65.5, tur: null, temp: null },
   });
   assert.deepEqual(parseFirebaseReading(null), { status: "empty" });
   assert.deepEqual(parseFirebaseReading({ SystemStatus: "2" }), { status: "invalid" });
 });
 
-test("calibrates TDS from raw input using both conductivity standards", () => {
-  for (const [raw, conductivity] of [["27", 84], ["509", 1413], [300, 836.73], [0, null], [1024, null]]) {
-    const result = parseFirebaseReading({ An_Raw2: raw, An_Val2: "13.00" });
+test("reads calibrated TDS directly from An_Val2 and rejects negative values", () => {
+  for (const [val, expected] of [["404.00", 404], [0, 0], ["-5", null], ["nan", null]]) {
+    const result = parseFirebaseReading({ An_Val2: val });
     assert.equal(result.status, "ready");
-    assert.equal(result.reading.tds, conductivity);
+    assert.equal(result.reading.tds, expected);
   }
 });

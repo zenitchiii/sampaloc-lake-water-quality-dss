@@ -1,7 +1,7 @@
 const fields = {
   ph: "An_Val0",
   do: "An_Val1",
-  tds: "An_Raw2",
+  tds: "An_Val2",
   tur: "An_Val3",
   temp: "DS18_TempC",
 } as const;
@@ -18,16 +18,6 @@ function readNumber(value: unknown): number | null {
   if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const result = Number(value);
   return Number.isFinite(result) ? result : null;
-}
-
-function calibrateTds(raw: number | null): number | null {
-  if (raw === null || raw <= 0 || raw > 1023) return null;
-
-  const lowRaw = 27, lowConductivity = 84;
-  const highRaw = 509, highConductivity = 1413;
-  const conductivity = lowConductivity + (raw - lowRaw) *
-    (highConductivity - lowConductivity) / (highRaw - lowRaw);
-  return conductivity >= 0 ? Math.round(conductivity * 100) / 100 : null;
 }
 
 export function parseFirebaseCoordinates(data: unknown): Coordinates | null {
@@ -59,7 +49,7 @@ export function parseFirebaseReading(data: unknown): FirebaseResult {
     reading: {
       ph: ph !== null && ph >= 0 && ph <= 14 ? ph : null,
       do: oxygen !== null && oxygen >= 0 ? oxygen : null,
-      tds: calibrateTds(tds),
+      tds: tds !== null && tds >= 0 ? tds : null,
       tur: turbidity !== null && turbidity >= 0 ? turbidity : null,
       temp: temperature === -127 ? null : temperature,
     },
