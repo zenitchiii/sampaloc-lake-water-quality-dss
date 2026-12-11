@@ -29,7 +29,29 @@ type VerifyState =
 export default function PredictionVerification({ horizon }: { horizon: ForecastHorizon }) {
   const [state, setState] = useState<VerifyState>({ status: "loading" });
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const horizonLabel = HORIZON_LABELS[horizon];
+
+  async function downloadExcel() {
+    setDownloading(true);
+    try {
+      const res = await fetch(`/api/prediction/verify/export?horizon=${horizon}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Export failed");
+      const disp = res.headers.get("Content-Disposition") ?? "";
+      const match = /filename="([^"]+)"/.exec(disp);
+      const filename = match?.[1] ?? `sampaloc-lake-do-verification-${horizon}m.xlsx`;
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // Ignore transient download errors
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,6 +157,9 @@ export default function PredictionVerification({ horizon }: { horizon: ForecastH
             {pendingCount > 0 ? ` · ${pendingCount} pending` : ""}
           </p>
         </div>
+        <button className="btn pred-verify-export" type="button" disabled={downloading} onClick={() => void downloadExcel()}>
+          {downloading ? "Preparing Excel…" : "Download Excel"}
+        </button>
       </div>
 
       <div className="reg-kpis pred-verify-kpis">

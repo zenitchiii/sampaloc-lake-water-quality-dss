@@ -240,7 +240,12 @@ export function HomeView({ preview }: { preview: MapPreview }) {
               flashKey={value} />;
           })}</div>
           : <p className="muted-note">{deviceStatus[device.status]}.</p>}
-        {live && <p className="muted-note" role="status">{freshness}{lastPollAt != null ? ` · last checked ${formatCaptureTime(lastPollAt)} PHT` : ""}</p>}
+        {live && <p className="muted-note" role="status">
+          {freshness}{lastPollAt != null ? ` · last checked ${formatCaptureTime(lastPollAt)} PHT` : ""}
+          {device.status === "ready" && typeof device.battery === "number"
+            ? ` · Battery ${Math.min(100, device.battery)}%${device.battery > 100 ? " (charging)" : ""}`
+            : ""}
+        </p>}
         <ForecastBox />
         {live && <button className="btn" onClick={() => go("history")}>Open history</button>}
       </Card>

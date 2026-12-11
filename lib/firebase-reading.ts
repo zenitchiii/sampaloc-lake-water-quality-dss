@@ -11,13 +11,19 @@ type Sensor = keyof typeof fields;
 export type FirebaseReading = Record<Sensor, number | null>;
 export type Coordinates = { latitude: number; longitude: number };
 export type FirebaseResult =
-  | { status: "ready"; reading: FirebaseReading }
+  | { status: "ready"; reading: FirebaseReading; battery?: number | null }
   | { status: "empty" | "invalid" | "unavailable" };
 
 function readNumber(value: unknown): number | null {
   if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const result = Number(value);
   return Number.isFinite(result) ? result : null;
+}
+
+export function parseFirebaseBattery(data: unknown): number | null {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return null;
+  const value = readNumber((data as Record<string, unknown>).An_Val4);
+  return value !== null && value >= 0 && value <= 150 ? Math.round(value) : null;
 }
 
 export function parseFirebaseCoordinates(data: unknown): Coordinates | null {

@@ -80,12 +80,12 @@ export default function InteractiveChart({
       <g key={`plot-${revealKey}`} className="chart-plot">
         {bandBottom > bandTop && <rect className="chart-normal-band" x={left} y={bandTop} width={right - left} height={bandBottom - bandTop} />}
         {Array.from({ length: 5 }, (_, tick) => low + (high - low) * tick / 4).map((value) => <g key={value}>
-          <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--ln)" />
+          <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--ln)" strokeDasharray="3 3" />
           <text x="2" y={y(value) + 4} fill="var(--mu)" fontSize="11">{axisNumber.format(value)}</text>
         </g>)}
-        {solidLine && <path d={solidLine} fill="none" stroke="var(--or)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+        {solidLine && <path d={solidLine} fill="none" stroke="var(--or)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
         {values.map((value, i) => value !== null && (
-          <circle key={i} cx={x(i)} cy={y(value)} r={pointsOnly ? 4 : 3.5} fill="var(--or)" stroke="var(--card)" strokeWidth="1.5" />
+          <circle key={i} cx={x(i)} cy={y(value)} r={pointsOnly ? 4 : index === i ? 4.5 : 2.5} fill="var(--or)" />
         ))}
         {tickIndices.map((tick) => <text key={tick} x={x(tick)} y={height - 8} fontSize="11" fill="var(--mu)"
           textAnchor={timestamps.length === 1 ? "middle" : tick === 0 ? "start" : tick === timestamps.length - 1 ? "end" : "middle"}>{tickLabel(timestamps[tick])}</text>)}
