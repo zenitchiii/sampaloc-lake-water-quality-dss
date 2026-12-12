@@ -14,7 +14,6 @@ export default function StationMap({ gpsTracking, preview, overview, failed }: {
     <div className="station-map-header"><h2>Sampaloc Lake</h2></div>
     <p className="muted-note station-map-status">Deployment site</p>
     <OpenFreeMap coordinates={DEPLOYMENT_LOCATION} label="Sampaloc Lake deployment site" />
-    <p className="station-map-coordinates">{formatCoordinates(DEPLOYMENT_LOCATION)}</p>
   </section>;
 
   const collection = overview?.collection;

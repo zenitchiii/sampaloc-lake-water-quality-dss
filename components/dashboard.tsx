@@ -232,7 +232,7 @@ export function HomeView({ preview }: { preview: MapPreview }) {
   const lowDO = device.status === "ready" && device.reading.do !== null && device.reading.do < P.do.lo ? device.reading.do : null;
   const battery = device.status === "ready" ? device.battery : undefined;
   return <>
-    <div className="page-intro"><h1>Overview</h1><span className="chip">Surface · ~0.2–0.3 m</span></div>
+    <div className="page-intro"><h1>Overview</h1></div>
     {lowDO !== null && (
       <div className="do-alert" role="alert">
         <strong>Low dissolved oxygen advisory ({lowDO.toFixed(2)} mg/L)</strong>
