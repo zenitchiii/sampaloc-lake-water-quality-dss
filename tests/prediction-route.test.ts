@@ -103,3 +103,30 @@ test("no forecast outside the validated window", async () => {
   assert.match(body.reason, /9:00–14:00/);
   assert.equal(history.puts.length, 0);
 });
+
+test("prediction route still forecasts when turbidity and TDS are null", async () => {
+  const originalNow = Date.now, originalFetch = globalThis.fetch;
+  const t = lastMinute(noon);
+  const snapshots = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [
+    String(i + 1).padStart(19, "0"),
+    { capturedAt: t - i * minute, reading: { ph: 7.6, do: 5.8, tds: null, tur: null, temp: 26.4 } },
+  ]));
+  Date.now = () => noon;
+  globalThis.fetch = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.pathname === SNAPSHOTS) return Response.json(snapshots);
+    if (url.pathname === `${ROOT}/meta.json`) return Response.json({ lastPollAt: noon, lastRecord: null });
+    return Response.json({});
+  }) as typeof fetch;
+  try {
+    const response = await GET();
+    const body = await response.json() as { ok: boolean; forecast: number; persistence: number };
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.persistence, 5.8);
+    assert.ok(Number.isFinite(body.forecast));
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+  }
+});

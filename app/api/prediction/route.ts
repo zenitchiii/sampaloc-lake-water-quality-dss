@@ -38,7 +38,7 @@ export async function GET(request?: Request) {
     const samples: Sample[] = [];
     for (const { t, reading } of rows) {
       const { ph, do: oxygen, tds, tur, temp } = reading;
-      if (ph === null || oxygen === null || tds === null || tur === null || temp === null) continue;
+      if (ph === null || oxygen === null || temp === null) continue;
       samples.push({ t, pH: ph, DO: oxygen, TDS: tds, NTU: tur, Temp: temp });
     }
 

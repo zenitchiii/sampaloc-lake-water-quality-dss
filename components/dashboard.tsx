@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, ViewTransition, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
-import { PARAMETERS as P, PARAMETER_KEYS, parameterLabel } from "../lib/mock-data";
+import { PARAMETERS as P, parameterLabel } from "../lib/mock-data";
 import type { FirebaseResult } from "../lib/firebase-reading";
 import Rail from "./rail";
 import BrandLogo from "./brand-logo";
@@ -209,6 +209,16 @@ function ForecastBox({
   </div>;
 }
 
+const CORE_PARAMETERS = ["do", "temp", "ph"] as const;
+const SECONDARY_PARAMETERS = ["tur", "tds"] as const;
+
+function BatteryStatus({ level }: { level: number | null | undefined }) {
+  if (typeof level !== "number") return <span className="reading-status">Unavailable</span>;
+  if (level > 100) return <span className="reading-status" data-status="Normal">Charging</span>;
+  if (level >= 40) return <span className="reading-status" data-status="Normal">Normal</span>;
+  return <span className="reading-status" data-status="Below Normal">Low</span>;
+}
+
 export function HomeView({ preview }: { preview: MapPreview }) {
   const { source, device, go } = useDashboard();
   const live = source.kind === "firebase";
@@ -220,8 +230,9 @@ export function HomeView({ preview }: { preview: MapPreview }) {
     : collectionStatus === "waiting" ? "Collector waiting" : "Checking collector";
   const lastPollAt = page?.collection.lastPollAt;
   const lowDO = device.status === "ready" && device.reading.do !== null && device.reading.do < P.do.lo ? device.reading.do : null;
+  const battery = device.status === "ready" ? device.battery : undefined;
   return <>
-    <div className="page-intro"><h1>Overview</h1></div>
+    <div className="page-intro"><h1>Overview</h1><span className="chip">Surface · ~0.2–0.3 m</span></div>
     {lowDO !== null && (
       <div className="do-alert" role="alert">
         <strong>Low dissolved oxygen advisory ({lowDO.toFixed(2)} mg/L)</strong>
@@ -231,20 +242,33 @@ export function HomeView({ preview }: { preview: MapPreview }) {
     <div className="g overview-grid">
       <Card>
         <span className="lbl">Latest stored readings</span>
-        {device.status === "ready" ?
-          <div className="rows">{PARAMETER_KEYS.map((key) => {
-            const value = device.reading[key];
-            return <Row key={key} label={parameterLabel(key)}
-              value={value === null ? "Unavailable" : value.toString() + CAPTURE_UNITS[key]}
-              detail={<ReadingStatus parameter={key} value={value} />}
-              flashKey={value} />;
-          })}</div>
-          : <p className="muted-note">{deviceStatus[device.status]}.</p>}
+        {device.status === "ready" ? <>
+          <div className="rows">
+            {CORE_PARAMETERS.map((key) => {
+              const value = device.reading[key];
+              return <Row key={key} label={parameterLabel(key)}
+                value={value === null ? "Unavailable" : value.toString() + CAPTURE_UNITS[key]}
+                detail={<ReadingStatus parameter={key} value={value} />}
+                flashKey={value} />;
+            })}
+            <Row label="Battery"
+              value={typeof battery === "number" ? `${Math.min(100, battery)}%` : "Unavailable"}
+              detail={<BatteryStatus level={battery} />}
+              flashKey={battery ?? null} />
+          </div>
+          <details className="secondary-readings">
+            <summary>Secondary sensors (Turbidity, TDS)</summary>
+            <div className="rows">{SECONDARY_PARAMETERS.map((key) => {
+              const value = device.reading[key];
+              return <Row key={key} label={parameterLabel(key)}
+                value={value === null ? "Offline" : value.toString() + CAPTURE_UNITS[key]}
+                detail={value === null ? <span className="reading-status">Optional</span> : <ReadingStatus parameter={key} value={value} />}
+                flashKey={value} />;
+            })}</div>
+          </details>
+        </> : <p className="muted-note">{deviceStatus[device.status]}.</p>}
         {live && <p className="muted-note" role="status">
           {freshness}{lastPollAt != null ? ` · last checked ${formatCaptureTime(lastPollAt)} PHT` : ""}
-          {device.status === "ready" && typeof device.battery === "number"
-            ? ` · Battery ${Math.min(100, device.battery)}%${device.battery > 100 ? " (charging)" : ""}`
-            : ""}
         </p>}
         <ForecastBox />
         {live && <button className="btn" onClick={() => go("history")}>Open history</button>}

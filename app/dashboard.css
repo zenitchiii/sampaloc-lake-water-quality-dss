@@ -156,6 +156,10 @@
 .dashboard-page .station-map-actions { margin-top: 14px; }
 .dashboard-page .station-map-actions .btn { display: inline-flex; align-items: center; margin-top: 0; box-sizing: border-box; }
 .dashboard-page .chip.experimental { background: var(--ort); color: #8a3d00; }
+.dashboard-page .secondary-readings { margin-top: 10px; border-top: 1px dashed var(--ln); padding-top: 8px; }
+.dashboard-page .secondary-readings summary { cursor: pointer; font-size: 12px; color: var(--mu); user-select: none; list-style-position: inside; }
+.dashboard-page .secondary-readings summary:hover { color: var(--fg); }
+.dashboard-page .secondary-readings .rows { margin-top: 4px; }
 .dashboard-page .forecast-box { background: var(--in); border-radius: 14px; padding: 14px; margin-top: 14px; }
 .dashboard-page .forecast-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 34px; font-weight: 500; line-height: 1.15; }
 .dashboard-page .forecast-delta { color: var(--or); font-size: 13px; font-weight: 600; }

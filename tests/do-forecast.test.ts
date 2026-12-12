@@ -74,3 +74,12 @@ test("multi-horizon forecasts produce valid targets and enforce horizon-specific
   const r1h = forecastDO(afternoon, oneThirtyPm, { lastPollAt: oneThirtyPm, horizon: 60 });
   assert.equal(r1h.ok, true);
 });
+
+test("missing optional sensors (NTU and TDS) do not block DO forecasting", () => {
+  const coreOnly: Sample[] = steady.map((s) => ({ ...s, NTU: null, TDS: null }));
+  const result = forecastDO(coreOnly, noon, fresh);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.persistence, 5.8);
+  assert.ok(Number.isFinite(result.forecast));
+});

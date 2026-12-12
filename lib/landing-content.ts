@@ -68,10 +68,11 @@ export const method = {
 };
 
 export const limitations = [
+  "Readings represent surface water (epilimnion, ~0.2–0.3 m), not 5 m fish-cage depth.",
   "Readings appear after the device uploads them, not live.",
   "One prototype visits fixed stations, so visits are not simultaneous.",
   "Reference ranges are provisional and do not rate the whole lake.",
-  "Dissolved oxygen is a model output, not a direct measurement.",
+  "Predicted dissolved oxygen is an experimental model output, not a direct measurement.",
   "This is a student research project, not an official monitoring service.",
 ];
 

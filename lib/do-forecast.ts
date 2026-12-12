@@ -65,7 +65,14 @@ export function formatValidWindow(validHours: number[]): string {
   return `${fmt(validHours[0])}–${fmt(validHours[1])} PHT`;
 }
 
-export type Sample = { t: number; pH: number; DO: number; TDS: number; NTU: number; Temp: number };
+export type Sample = {
+  t: number;
+  pH: number;
+  DO: number;
+  TDS: number | null;
+  NTU: number | null;
+  Temp: number;
+};
 export type Forecast =
   | { ok: true; forecast: number; persistence: number; targetTime: number; version: string; horizonMinutes: ForecastHorizon }
   | { ok: false; reason: string };
@@ -80,31 +87,49 @@ const manilaHour = (ms: number) => {
   return d.getUTCHours() + d.getUTCMinutes() / 60;
 };
 
-type Row = [number, number, number, number, number]; // pH DO TDS NTU Temp
+type Row = [number | null, number | null, number | null, number | null, number | null]; // pH DO TDS NTU Temp
 
-function buckets(samples: Sample[], end: number): (Row | null)[] {
+function buckets(samples: Sample[], end: number): Row[] {
   const n = WINDOW + FFILL;
   const start = end - (n - 1) * MIN;
-  const sum = Array.from({ length: n }, () => [0, 0, 0, 0, 0, 0]);
+  const sum = Array.from({ length: n }, () => [0, 0, 0, 0, 0]);
+  const cnt = Array.from({ length: n }, () => [0, 0, 0, 0, 0]);
   for (const s of samples) {
     const i = Math.floor((s.t - start) / MIN);
     if (i < 0 || i >= n) continue;
-    const b = sum[i];
-    b[0] += s.pH; b[1] += s.DO; b[2] += s.TDS; b[3] += s.NTU; b[4] += s.Temp; b[5]++;
+    const vals: Row = [s.pH, s.DO, s.TDS, s.NTU, s.Temp];
+    for (let c = 0; c < 5; c++) {
+      if (vals[c] !== null) {
+        sum[i][c] += vals[c]!;
+        cnt[i][c]++;
+      }
+    }
   }
-  const out: (Row | null)[] = new Array(n).fill(null);
-  let last: Row | null = null, gap = 0;
+  const out: Row[] = new Array(n);
+  const last: Row = [null, null, null, null, null];
+  const gap = [0, 0, 0, 0, 0];
   for (let i = 0; i < n; i++) {
-    const b = sum[i];
-    if (b[5]) { last = [b[0] / b[5], b[1] / b[5], b[2] / b[5], b[3] / b[5], b[4] / b[5]]; gap = 0; out[i] = last; }
-    else if (last && ++gap <= FFILL) out[i] = last;
+    const row: Row = [null, null, null, null, null];
+    for (let c = 0; c < 5; c++) {
+      if (cnt[i][c] > 0) {
+        last[c] = sum[i][c] / cnt[i][c];
+        gap[c] = 0;
+        row[c] = last[c];
+      } else if (last[c] !== null && ++gap[c] <= FFILL) {
+        row[c] = last[c];
+      }
+    }
+    out[i] = row;
   }
   return out.slice(FFILL);
 }
 
-function doSmooth(b: (Row | null)[], i: number) {
+function doSmooth(b: Row[], i: number) {
   let s = 0, c = 0;
-  for (let k = i - 4; k <= i; k++) if (k >= 0 && b[k]) { s += b[k]![1]; c++; }
+  for (let k = i - 4; k <= i; k++) {
+    const v = k >= 0 ? b[k]?.[1] : null;
+    if (v != null) { s += v; c++; }
+  }
   return c >= 3 ? s / c : null;
 }
 
@@ -133,12 +158,25 @@ export function forecastDO(
   const b = buckets(samples, tBucket);
   const last = b[WINDOW - 1], doNow = doSmooth(b, WINDOW - 1), do15 = doSmooth(b, WINDOW - 16);
   const tempPrev = b[WINDOW - 16]?.[4];
-  if (!last || doNow == null || do15 == null || tempPrev == null)
+  if (last[0] == null || last[4] == null || doNow == null || do15 == null || tempPrev == null)
     return { ok: false, reason: "Not enough recent readings (need ~20 min of data)." };
 
-  const x = [doNow, last[0], last[4], last[3], last[2], hour, doNow - do15, last[4] - tempPrev];
+  const featureValues: Record<string, number | null> = {
+    DO_sm: doNow,
+    pH: last[0],
+    Temp: last[4],
+    NTU: last[3],
+    TDS: last[2],
+    hour,
+    dDO15: doNow - do15,
+    dT15: last[4] - tempPrev,
+  };
   let y = model.intercept;
-  for (let i = 0; i < x.length; i++) y += ((x[i] - model.mean[i]) / model.scale[i]) * model.coef[i];
+  for (let i = 0; i < model.features.length; i++) {
+    // Missing optional sensors (e.g. offline turbidity/TDS) fall back to training mean (zero standardized contribution).
+    const val = featureValues[model.features[i]] ?? model.mean[i];
+    y += ((val - model.mean[i]) / model.scale[i]) * model.coef[i];
+  }
 
   return {
     ok: true,

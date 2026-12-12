@@ -11,7 +11,8 @@ import ExcelJS from "exceljs";
 type RawRow = { phtMs: number; pH: number | null; DO: number | null; TDS: number | null; NTU: number | null; Temp: number | null };
 type Pair = { day: string; x: number[]; doSm: number; target: number };
 
-const FEATS = ["DO_sm", "pH", "Temp", "NTU", "TDS", "hour", "dDO15", "dT15"] as const;
+const ALL_FEATS = ["DO_sm", "pH", "Temp", "NTU", "TDS", "hour", "dDO15", "dT15"] as const;
+const CORE_FEATS = ["DO_sm", "pH", "Temp", "hour", "dDO15", "dT15"] as const;
 const HORIZONS = [
   { horizonMinutes: 30, label: "30m", validHours: [9, 15.5] as [number, number] },
   { horizonMinutes: 60, label: "1h", validHours: [9, 15] as [number, number] },
@@ -117,7 +118,7 @@ async function loadWorkbookDays(filePath: string, through?: string): Promise<Map
     const iTemp = find(/temp/i);
     const iDO = find(/dissolv|oxygen|\bdo\b|do[ _(]/i);
     const iPH = find(/^\s*ph\b|\bph\b|ph level/i);
-    if (iTs < 0 || iDO < 0 || iPH < 0 || iTDS < 0 || iNTU < 0 || iTemp < 0) continue;
+    if (iTs < 0 || iDO < 0 || iPH < 0 || iTemp < 0) continue;
 
     ws.eachRow((row, rn) => {
       if (rn === 1) return;
@@ -130,6 +131,7 @@ async function loadWorkbookDays(filePath: string, through?: string): Promise<Map
       }
       if (!Number.isFinite(phtMs)) return;
       const num = (idx: number) => {
+        if (idx < 0) return null;
         const v = Number(row.getCell(idx).value);
         return Number.isFinite(v) ? v : null;
       };
@@ -156,7 +158,12 @@ async function loadWorkbookDays(filePath: string, through?: string): Promise<Map
   return byDay;
 }
 
-function buildPairs(byDay: Map<string, RawRow[]>, horizonMinutes: number, validHours: [number, number]): Pair[] {
+function buildPairs(
+  byDay: Map<string, RawRow[]>,
+  horizonMinutes: number,
+  validHours: [number, number],
+  coreOnly: boolean,
+): Pair[] {
   const pairs: Pair[] = [];
   for (const [day, list] of byDay) {
     const buckets = new Map<number, { sum: number[]; cnt: number[] }>();
@@ -213,10 +220,13 @@ function buildPairs(byDay: Map<string, RawRow[]>, horizonMinutes: number, validH
       const sm0 = doSm(m);
       const sm15 = doSm(m - 15);
       if (!cur || !prev || !fut || sm0 === null || sm15 === null) continue;
-      if (cur[0] === null || cur[2] === null || cur[3] === null || cur[4] === null || prev[4] === null || fut[1] === null) continue;
+      if (cur[0] === null || cur[4] === null || prev[4] === null || fut[1] === null) continue;
+      if (!coreOnly && (cur[2] === null || cur[3] === null)) continue;
       pairs.push({
         day,
-        x: [sm0, cur[0], cur[4], cur[3], cur[2], hr, sm0 - sm15, cur[4] - prev[4]],
+        x: coreOnly
+          ? [sm0, cur[0], cur[4], hr, sm0 - sm15, cur[4] - prev[4]]
+          : [sm0, cur[0], cur[4], cur[3]!, cur[2]!, hr, sm0 - sm15, cur[4] - prev[4]],
         doSm: sm0,
         target: fut[1],
       });
@@ -235,13 +245,15 @@ async function main() {
   const out = getArg("--out") ?? "lib/models/do-models-v1.json";
   const tag = getArg("--tag") ?? "v1.2-feb2026";
   const through = getArg("--through") ?? null;
+  const coreOnly = args.includes("--core-only");
+  const feats = coreOnly ? CORE_FEATS : ALL_FEATS;
   if (!file) throw new Error("Provide --file <path-to-xlsx>");
 
   const byDay = await loadWorkbookDays(file, through ?? undefined);
   const bundle: Record<string, unknown> = {};
 
   for (const cfg of HORIZONS) {
-    const pairs = buildPairs(byDay, cfg.horizonMinutes, cfg.validHours);
+    const pairs = buildPairs(byDay, cfg.horizonMinutes, cfg.validHours, coreOnly);
     const daysU = [...new Set(pairs.map((p) => p.day))];
     let best: { alpha: number; rmse: number; bRmse: number; wins: number } | null = null;
 
@@ -271,7 +283,7 @@ async function main() {
       version: `do-${cfg.label}-${tag}`,
       horizonMinutes: cfg.horizonMinutes,
       validHours: cfg.validHours,
-      features: [...FEATS],
+      features: [...feats],
       mean: fitted.mean,
       scale: fitted.scale,
       coef: fitted.coef,

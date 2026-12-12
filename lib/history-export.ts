@@ -58,7 +58,14 @@ function addSummarySheet(
     "Days recorded:",
     summary.daysRecorded,
   ];
-  for (const r of [2, 3]) {
+  sheet.getRow(4).values = [
+    "Sampling depth:",
+    "Surface / Epilimnion (~0.2–0.3 m)",
+    "",
+    "Core parameters:",
+    "DO, Temperature, pH",
+  ];
+  for (const r of [2, 3, 4]) {
     sheet.getRow(r).font = { size: 10, color: { argb: "FF334155" } };
     sheet.getCell(`A${r}`).font = { bold: true, size: 10 };
     sheet.getCell(`D${r}`).font = { bold: true, size: 10 };
