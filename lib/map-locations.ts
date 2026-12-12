@@ -3,6 +3,9 @@ import { parseCoordinates, type Coordinates } from "./firebase-reading.ts";
 // A fixed reference point in Sampaloc Lake for testing independently of Firebase.
 export const LAKE_TEST_LOCATION: Coordinates = { latitude: 14.079, longitude: 121.33 };
 
+// Fixed deployment site pin on Sampaloc Lake used when live GPS is unavailable.
+export const DEPLOYMENT_LOCATION: Coordinates = { latitude: 14.081129, longitude: 121.325610 };
+
 export type MapQuery = { map?: string | string[]; lat?: string | string[]; lon?: string | string[] };
 export type MapPreview = { kind: "test" } | { kind: "point"; coordinates: Coordinates } | null;
 

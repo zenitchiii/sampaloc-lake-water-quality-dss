@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import OpenFreeMap from "./openfree-map";
-import { formatCoordinates, LAKE_TEST_LOCATION, type MapPreview } from "../lib/map-locations";
+import { DEPLOYMENT_LOCATION, formatCoordinates, LAKE_TEST_LOCATION, type MapPreview } from "../lib/map-locations";
 import { formatShortTime as formatTime } from "../lib/pht-time";
 import { stationLabel, type StationOverview } from "../lib/station-history";
 
@@ -12,18 +12,21 @@ export default function StationMap({ gpsTracking, preview, overview, failed }: {
   const [location, setLocation] = useState(preview?.kind ?? "device");
   if (!gpsTracking) return <section className="card station-map" aria-label="Sampaloc Lake map">
     <div className="station-map-header"><h2>Sampaloc Lake</h2></div>
-    <p className="muted-note station-map-status">Reference map</p>
-    <OpenFreeMap coordinates={null} label="Sampaloc Lake" />
+    <p className="muted-note station-map-status">Deployment site</p>
+    <OpenFreeMap coordinates={DEPLOYMENT_LOCATION} label="Sampaloc Lake deployment site" />
+    <p className="station-map-coordinates">{formatCoordinates(DEPLOYMENT_LOCATION)}</p>
   </section>;
 
   const collection = overview?.collection;
   const station = overview?.stations.find((item) => String(item.id) === location);
   const point = preview?.kind === "point" ? preview.coordinates : null;
+  const liveCoordinates = location === "device" ? collection?.coordinates ?? null : null;
+  const usingDeploymentPin = location === "device" && !liveCoordinates;
   const coordinates = location === "test" ? LAKE_TEST_LOCATION
     : location === "point" ? point
-    : location === "device" ? collection?.coordinates : station;
-  let label = "Device GPS";
-  let detail = "Checking GPS…";
+    : location === "device" ? (liveCoordinates ?? DEPLOYMENT_LOCATION) : station;
+  let label = usingDeploymentPin ? "Sampaloc Lake deployment site" : "Device GPS";
+  let detail = usingDeploymentPin ? "Deployment site pin · waiting for live GPS" : "Checking GPS…";
 
   if (location === "test") {
     label = "Sampaloc Lake test location";
@@ -35,9 +38,9 @@ export default function StationMap({ gpsTracking, preview, overview, failed }: {
     label = stationLabel(station.id);
     detail = "Station group center";
   } else if (failed || collection?.status === "interrupted") {
-    detail = coordinates ? "Location feed interrupted · last known coordinates" : "Location feed interrupted";
+    detail = liveCoordinates ? "Location feed interrupted · last known coordinates" : "Deployment site pin · location feed interrupted";
   } else if (collection) {
-    if (!coordinates) detail = "Waiting for device GPS";
+    if (!liveCoordinates) detail = "Deployment site pin · waiting for live GPS";
     else if (collection.stationId !== null) detail = `Assigned to ${stationLabel(collection.stationId)}`;
     else if (collection.gpsStatus === "missing") detail = "GPS missing · last known coordinates";
     else if (collection.gpsStatus === "unverified") detail = "GPS unverified";
@@ -61,7 +64,7 @@ export default function StationMap({ gpsTracking, preview, overview, failed }: {
     <OpenFreeMap coordinates={coordinates ?? null} label={label} />
     {coordinates ? <>
       <p className="station-map-coordinates">{formatCoordinates(coordinates)}</p>
-      {location === "device" && collection?.gpsObservedAt != null && <p className="muted-note">First seen {formatTime(collection.gpsObservedAt)} PHT</p>}
+      {location === "device" && liveCoordinates && collection?.gpsObservedAt != null && <p className="muted-note">First seen {formatTime(collection.gpsObservedAt)} PHT</p>}
     </> : <div className="station-map-actions">
       <a className="btn" href="/dashboard?map=test">Use test location</a>
     </div>}
